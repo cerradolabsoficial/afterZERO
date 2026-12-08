@@ -31,12 +31,26 @@ Aplicação local em Python (FastAPI + HTML/CSS/JS moderno) para triagem rápida
    - Gera `undo_log.json` e oferece o botão **"Desfazer última movimentação"**.
    - Apaga automaticamente a pasta `.culling_cache` ao finalizar.
 
-## Como executar
+## Pré-requisitos
+
+- **Python 3.11+**
+- **ExifTool** (macOS via Homebrew: `brew install exiftool`; Linux: `sudo apt install libimage-exiftool-perl`)
+
+## Instalação e execução
 
 ```bash
-cd /Users/thiagoleite25/Projetos/afterZERO
+git clone https://github.com/cerradolabsoficial/afterZERO.git
+cd afterZERO
+
+# Criar ambiente virtual e instalar dependências
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+
+# Iniciar a aplicação (abre automaticamente no navegador local)
 ./run.sh
 ```
+
+> Na primeira execução, se `models/face_landmarker.task` ainda não existir localmente, o modelo oficial do MediaPipe é baixado automaticamente.
 
 Ou diretamente com o ambiente virtual:
 
