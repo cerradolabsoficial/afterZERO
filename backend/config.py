@@ -1,0 +1,48 @@
+"""Configuration, defaults, and tool discovery for afterZERO."""
+
+from __future__ import annotations
+
+import os
+import shutil
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR / "frontend"
+MODELS_DIR = BASE_DIR / "models"
+FACE_LANDMARKER_MODEL_PATH = MODELS_DIR / "face_landmarker.task"
+FACE_LANDMARKER_MODEL_URL = (
+    "https://storage.googleapis.com/mediapipe-models/face_landmarker/"
+    "face_landmarker/float16/latest/face_landmarker.task"
+)
+
+CACHE_DIR_NAME = ".culling_cache"
+HIGHLIGHTS_DIR_NAME = "highlights"
+UNDO_LOG_FILENAME = "undo_log.json"
+
+SUPPORTED_RAW_EXTENSIONS = {".cr2", ".cr3"}
+
+# Default processing parameters
+DEFAULT_BURST_SECONDS = 3.0
+DEFAULT_PHASH_THRESHOLD = 16
+DEFAULT_EAR_THRESHOLD = 0.21
+DEFAULT_SHARPNESS_THRESHOLD = 65.0
+DEFAULT_THUMB_MAX_SIZE = 640
+DEFAULT_ANALYSIS_MAX_DIM = 1400
+DEFAULT_LAPLACIAN_REF_WIDTH = 1200
+
+
+def find_exiftool() -> str | None:
+    """Locate exiftool executable on PATH or standard macOS/Linux paths."""
+    found = shutil.which("exiftool")
+    if found:
+        return found
+
+    candidates = [
+        "/opt/homebrew/bin/exiftool",
+        "/usr/local/bin/exiftool",
+        "/usr/bin/exiftool",
+    ]
+    for path in candidates:
+        if os.path.isfile(path) and os.access(path, os.X_OK):
+            return path
+    return None

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>afterZERO — Triagem Profissional Canon RAW</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Fixed Top Header -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-left">
+      <div class="brand" id="brandHome" title="afterZERO — Triagem Canon RAW">
+        <span class="brand-mark">★</span>
+        <span class="brand-name">after<strong>ZERO</strong></span>
+        <span class="brand-tag">Canon RAW</span>
+      </div>
+      <div class="active-folder-pill hidden" id="activeFolderPill" title="">
+        <span class="folder-icon">📁</span>
+        <span class="folder-path-text" id="activeFolderText"></span>
+        <button class="btn-link" id="btnChangeFolder" type="button">Trocar</button>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="counter-pill" id="highlightCounter" aria-live="polite">
+        <span class="counter-star">★</span>
+        <span>Selecionadas para Highlights: <strong id="countHighlights">0</strong> / Total: <strong id="countTotal">0</strong></span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button class="btn btn-secondary hidden" id="btnUndoMove" type="button" title="Restaurar arquivos da última movimentação via undo_log.json">
+        ↩ Desfazer última movimentação
+      </button>
+      <button class="btn btn-primary" id="btnMoveHighlights" type="button" disabled>
+        Mover Highlights <span class="btn-badge" id="btnMoveCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Sticky Filter & View Toolbar (shown when photos loaded) -->
+  <section class="toolbar hidden" id="reviewToolbar">
+    <div class="toolbar-group filter-tabs" role="tablist" aria-label="Filtros rápidos">
+      <button class="filter-tab active" data-filter="all" role="tab" aria-selected="true" type="button">
+        Todas <span class="tab-count" id="tabCountAll">0</span>
+      </button>
+      <button class="filter-tab" data-filter="highlights" role="tab" aria-selected="false" type="button">
+        <span class="gold-dot">★</span> Pré-selecionadas (Highlights) <span class="tab-count" id="tabCountHighlights">0</span>
+      </button>
+      <button class="filter-tab" data-filter="rejected" role="tab" aria-selected="false" type="button">
+        <span class="red-dot">●</span> Descartadas (Olho fechado / Sem foco) <span class="tab-count" id="tabCountRejected">0</span>
+      </button>
+    </div>
+
+    <div class="toolbar-group toolbar-controls">
+      <div class="segmented" role="group" aria-label="Modo de visualização">
+        <button class="seg-btn active" id="viewGroupsBtn" data-view="groups" type="button">Por Grupos</button>
+        <button class="seg-btn" id="viewGridBtn" data-view="grid" type="button">Grade</button>
+      </div>
+
+      <label class="zoom-slider-wrap" title="Tamanho das miniaturas">
+        <span class="slider-icon">⊞</span>
+        <input type="range" id="thumbSizeSlider" min="190" max="420" step="10" value="270" />
+      </label>
+
+      <button class="btn btn-ghost btn-sm" id="btnResetAuto" type="button" title="Restaurar a pré-seleção automática da análise técnica">
+        Restaurar IA
+      </button>
+
+      <div class="shortcuts-hint" title="Atalhos de teclado disponíveis">
+        <kbd>←</kbd><kbd>→</kbd> Navegar
+        <kbd>Espaço</kbd> Highlight
+        <kbd>Enter</kbd> Zoom
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="main-content" id="mainContent">
+    <!-- Setup / Folder Selection Card -->
+    <section class="setup-section" id="setupSection">
+      <div class="setup-card">
+        <div class="setup-header">
+          <h1>Triagem Inteligente de RAWs Canon</h1>
+          <p>
+            Informe a pasta raiz contendo arquivos <code>.CR2</code> e <code>.CR3</code>.
+            O sistema extrai previews via <strong>ExifTool</strong> em cache oculto, agrupa rajadas por EXIF + Perceptual Hash e analisa olhos (EAR nos 2 maiores rostos) e nitidez automaticamente.
+          </p>
+        </div>
+
+        <form id="scanForm" class="scan-form">
+          <div class="input-row">
+            <input
+              type="text"
+              id="rootDirInput"
+              class="path-input"
+              placeholder="/Users/voce/Fotos/Ensaio_Canon_RAW"
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+            <button type="button" class="btn btn-secondary" id="btnPickFolder">
+              📁 Escolher Pasta…
+            </button>
+            <button type="submit" class="btn btn-primary btn-lg" id="btnStartScan">
+              Analisar Pasta
+            </button>
+          </div>
+
+          <!-- Undo Banner if selected folder already has undo_log.json -->
+          <div class="inline-undo-banner hidden" id="setupUndoBanner">
+            <div class="inline-undo-info">
+              <span class="undo-icon">↩</span>
+              <span id="setupUndoText">Esta pasta possui um registro undo_log.json disponível.</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnSetupUndo">
+              Desfazer última movimentação
+            </button>
+          </div>
+
+          <details class="advanced-settings">
+            <summary>Ajustes técnicos da análise automática</summary>
+            <div class="settings-grid">
+              <label class="setting-field">
+                <span>Intervalo de rajada (segundos)</span>
+                <input type="number" id="paramBurstSeconds" value="3.0" min="0.2" max="60" step="0.5" />
+                <small>Diferença máxima de Timestamp EXIF entre fotos da mesma sequência.</small>
+              </label>
+              <label class="setting-field">
+                <span>Tolerância visual (pHash)</span>
+                <input type="number" id="paramPhashThreshold" value="16" min="0" max="64" step="1" />
+                <small>Distância máxima de Hamming (0–64). Menor = exige enquadramento mais parecido.</small>
+              </label>
+              <label class="setting-field">
+                <span>Abertura mínima dos olhos (EAR)</span>
+                <input type="number" id="paramEarThreshold" value="0.21" min="0.08" max="0.38" step="0.01" />
+                <small>Abaixo deste valor nos 2 maiores rostos, a foto recebe alerta "Olho fechado".</small>
+              </label>
+              <label class="setting-field">
+                <span>Limiar de nitidez (Laplaciano)</span>
+                <input type="number" id="paramSharpnessThreshold" value="65" min="5" max="500" step="5" />
+                <small>Abaixo deste valor na região do rosto/olhos (ou centro), marca como "Borrada".</small>
+              </label>
+            </div>
+          </details>
+        </form>
+
+        <div class="system-status" id="systemStatus">
+          <span class="status-dot" id="exiftoolDot"></span>
+          <span id="systemStatusText">Verificando ExifTool e modelo MediaPipe...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Progress Section -->
+    <section class="progress-section hidden" id="progressSection">
+      <div class="progress-card">
+        <div class="progress-spinner"></div>
+        <h2 id="progressTitle">Processando arquivos RAW...</h2>
+        <p class="progress-message" id="progressMessage">Iniciando pipeline...</p>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="progressBarFill" style="width: 0%"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="progressCount">0 / 0</span>
+          <span id="progressPercent">0%</span>
+          <span id="progressElapsed">0.0s</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Post-Move Completion Banner -->
+    <section class="complete-section hidden" id="completeSection">
+      <div class="complete-card">
+        <div class="complete-icon">✓</div>
+        <h2>Highlights movidas com segurança!</h2>
+        <p id="completeSummary"></p>
+        <div class="complete-details" id="completeDetails"></div>
+        <div class="complete-actions">
+          <button type="button" class="btn btn-secondary" id="btnCompleteUndo">
+            ↩ Desfazer última movimentação
+          </button>
+          <button type="button" class="btn btn-primary" id="btnNewFolder">
+            Analisar outra pasta
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gallery Container -->
+    <section class="gallery-section hidden" id="gallerySection">
+      <div id="galleryContainer"></div>
+      <div class="empty-state hidden" id="emptyFilterState">
+        <p>Nenhuma foto corresponde a este filtro.</p>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnClearFilter">Ver todas as fotos</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Zoom / Loupe Lightbox Modal -->
+  <div class="modal-backdrop hidden" id="lightboxModal" role="dialog" aria-modal="true" aria-label="Visualização ampliada da foto">
+    <div class="lightbox-shell">
+      <div class="lightbox-topbar">
+        <div class="lightbox-title-wrap">
+          <span class="lightbox-filename" id="lbFilename">IMG_0000.CR3</span>
+          <span class="lightbox-group-chip" id="lbGroupChip">Grupo #1</span>
+          <span class="lightbox-xmp-chip hidden" id="lbXmpChip">+ XMP</span>
+        </div>
+
+        <div class="lightbox-tools">
+          <div class="zoom-controls">
+            <button type="button" class="btn btn-ghost btn-sm" id="lbZoomFit" title="Ajustar à tela (0)">Ajustar</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="lbZoom100" title="Zoom 100% / 2x">200%</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="lbZoom300" title="Zoom 300%">300%</button>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="lbToggleOverlay" title="Mostrar/ocultar rostos e olhos analisados (O)">
+            👁 Rostos/Olhos
+          </button>
+          <button type="button" class="btn btn-highlight-toggle" id="lbToggleHighlight" title="Alternar Highlight (Espaço)">
+            <span id="lbStarIcon">☆</span> <span id="lbStarLabel">Marcar Highlight (5★)</span>
+          </button>
+          <button type="button" class="btn-icon-close" id="lbClose" title="Fechar (Esc)">✕</button>
+        </div>
+      </div>
+
+      <div class="lightbox-stage" id="lbStage">
+        <button type="button" class="lb-nav lb-prev" id="lbPrev" title="Foto anterior (←)">‹</button>
+        <div class="lb-canvas-wrap" id="lbCanvasWrap">
+          <div class="lb-zoom-surface" id="lbZoomSurface">
+            <img id="lbImage" src="" alt="Preview em alta resolução" draggable="false" />
+            <svg id="lbOverlaySvg" class="lb-overlay-svg hidden" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+        <button type="button" class="lb-nav lb-next" id="lbNext" title="Próxima foto (→)">›</button>
+        <div class="lb-zoom-hint" id="lbZoomHint">Clique na foto para dar zoom na nitidez · Arraste para mover</div>
+      </div>
+
+      <div class="lightbox-footer">
+        <div class="lb-badges" id="lbBadges"></div>
+        <div class="lb-metrics" id="lbMetrics"></div>
+        <div class="lb-exif" id="lbExif"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Move Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="moveConfirmModal" role="dialog" aria-modal="true" aria-label="Confirmar movimentação de Highlights">
+    <div class="dialog-card">
+      <div class="dialog-header">
+        <h3>Confirmar movimentação de Highlights</h3>
+        <button type="button" class="btn-icon-close" id="closeMoveModal">✕</button>
+      </div>
+      <div class="dialog-body" id="moveModalBody"></div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-secondary" id="cancelMoveModal">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="confirmMoveModal">Confirmar e Mover</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Undo Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="undoConfirmModal" role="dialog" aria-modal="true" aria-label="Confirmar desfazer movimentação">
+    <div class="dialog-card">
+      <div class="dialog-header">
+        <h3>Desfazer última movimentação</h3>
+        <button type="button" class="btn-icon-close" id="closeUndoModal">✕</button>
+      </div>
+      <div class="dialog-body" id="undoModalBody"></div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-secondary" id="cancelUndoModal">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="confirmUndoModal">Restaurar arquivos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

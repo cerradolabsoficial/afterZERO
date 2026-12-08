@@ -1,0 +1,16 @@
+# Python virtual environment & bytecode
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Runtime & culling artifacts
+.culling_cache/
+undo_log.json
+
+# Downloaded MediaPipe model (auto-downloaded on first run)
+models/*.task
+
+# macOS
+.DS_Store
