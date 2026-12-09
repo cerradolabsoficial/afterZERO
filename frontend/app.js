@@ -1097,7 +1097,9 @@
         }
       }
 
-      // Only handle gallery/lightbox shortcuts when gallery or lightbox is active
+      // Only handle gallery/lightbox shortcuts when culling workspace & gallery or lightbox is active
+      const cullingWrap = document.getElementById("cullingWorkspace");
+      if (cullingWrap && cullingWrap.classList.contains("hidden")) return;
       const inGallery = !els.gallerySection.classList.contains("hidden");
       if (!inGallery && !state.lightboxPhotoId) return;
 

@@ -20,6 +20,27 @@ HIGHLIGHTS_DIR_NAME = "highlights"
 UNDO_LOG_FILENAME = "undo_log.json"
 
 SUPPORTED_RAW_EXTENSIONS = {".cr2", ".cr3"}
+SUPPORTED_EDIT_RAW_EXTENSIONS = {
+    ".cr2",
+    ".cr3",
+    ".dng",
+    ".arw",
+    ".nef",
+    ".raf",
+    ".orf",
+    ".rw2",
+}
+
+# Batch editing constants
+EDIT_BACKUP_DIR_NAME = ".afterzero_edit_backup"
+EDIT_UNDO_LOG_FILENAME = "edit_undo_log.json"
+DEFAULT_EDIT_BURST_SECONDS = 6.0
+DEFAULT_ORPHAN_DISTANCE_THRESHOLD = 0.62
+EDIT_STRENGTH_MULTIPLIERS = {
+    "soft": 0.65,
+    "balanced": 1.0,
+    "strong": 1.25,
+}
 
 # Default processing parameters
 DEFAULT_BURST_SECONDS = 3.0

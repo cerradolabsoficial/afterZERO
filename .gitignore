@@ -7,7 +7,12 @@ __pycache__/
 
 # Runtime & culling artifacts
 .culling_cache/
+.afterzero_edit_backup/
 undo_log.json
+edit_undo_log.json
+
+# Generated macOS app bundle (rebuild via scripts/build_mac_app.py)
+afterZERO.app/
 
 # Downloaded MediaPipe model (auto-downloaded on first run)
 models/*.task
