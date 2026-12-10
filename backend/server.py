@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import os
 import platform
+import secrets
 import subprocess
 from pathlib import Path
 from typing import Optional
 
 from fastapi import Body, FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -49,6 +51,19 @@ app = FastAPI(title="afterZERO — Triagem & Edição em Lote", version="2.0.0")
 session = CullingSession()
 edit_session = EditSession()
 
+_API_TOKEN = os.environ.get("AFTERZERO_TOKEN") or ""
+
+
+@app.middleware("http")
+async def require_api_token(request, call_next):
+    """When launched by the native app, /api/* needs the per-launch token (header or cookie)."""
+    if _API_TOKEN and request.url.path.startswith("/api/"):
+        supplied = request.headers.get("x-afterzero-token") or request.cookies.get("az_token") or ""
+        if not secrets.compare_digest(supplied, _API_TOKEN):
+            return JSONResponse({"detail": "Não autorizado."}, status_code=401)
+    return await call_next(request)
+
+
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
@@ -70,26 +85,6 @@ def serve_index() -> FileResponse:
     if not index_file.exists():
         raise HTTPException(status_code=500, detail="Frontend index.html não encontrado.")
     return FileResponse(index_file)
-
-
-@app.get("/manifest.json")
-def serve_manifest() -> FileResponse:
-    manifest_file = FRONTEND_DIR / "manifest.json"
-    if not manifest_file.exists():
-        raise HTTPException(status_code=404, detail="manifest.json não encontrado.")
-    return FileResponse(manifest_file, media_type="application/manifest+json")
-
-
-@app.get("/sw.js")
-def serve_sw() -> FileResponse:
-    sw_file = FRONTEND_DIR / "sw.js"
-    if not sw_file.exists():
-        raise HTTPException(status_code=404, detail="sw.js não encontrado.")
-    return FileResponse(
-        sw_file,
-        media_type="application/javascript",
-        headers={"Service-Worker-Allowed": "/"},
-    )
 
 
 def _find_lightroom_app(variant: str) -> Optional[Path]:

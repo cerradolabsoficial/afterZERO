@@ -113,10 +113,15 @@ def _format_exposure_time(val: object) -> Optional[str]:
         return str(val)
 
 
-def extract_exif_batch(raw_files: list[Path], exiftool_bin: str) -> dict[Path, ExifMetadata]:
+def extract_exif_batch(
+    raw_files: list[Path],
+    exiftool_bin: str,
+    progress_cb: Optional[Callable[[int, int, str], None]] = None,
+) -> dict[Path, ExifMetadata]:
     """Read EXIF timestamps and shooting metadata in fast batched ExifTool calls."""
     result: dict[Path, ExifMetadata] = {}
-    chunk_size = 200
+    chunk_size = 50
+    total = len(raw_files)
 
     tags = [
         "-DateTimeOriginal",
@@ -182,6 +187,14 @@ def extract_exif_batch(raw_files: list[Path], exiftool_bin: str) -> dict[Path, E
                     focal_length=fl_val,
                     orientation=orient_int,
                 )
+
+        if progress_cb and total > 0:
+            done_exif = min(i + len(chunk), total)
+            progress_cb(
+                done_exif,
+                total,
+                f"Lendo metadados EXIF ({done_exif}/{total})...",
+            )
 
     # Ensure every file has at least fallback metadata
     for p in raw_files:
@@ -305,12 +318,13 @@ def extract_previews_to_cache(
     if total == 0:
         return {}
 
-    # Step 1: Fast batched extraction using `exiftool -b -PreviewImage -w! ...`
+    # Step 1: Fast parallelized extraction in small chunks using `exiftool -b -PreviewImage -w! ...`
     # Output filename pattern: `<stem>__<ext>.jpg` prevents collision between IMG_001.CR2 and IMG_001.CR3
-    chunk_size = 150
-    for start in range(0, total, chunk_size):
-        chunk = raw_files[start : start + chunk_size]
-        out_pattern = str(previews_dir / "%f__%e.jpg")
+    chunk_size = 12
+    chunks = [raw_files[start : start + chunk_size] for start in range(0, total, chunk_size)]
+    out_pattern = str(previews_dir / "%f__%e.jpg")
+
+    def _run_extract_chunk(chunk: list[Path]) -> int:
         cmd = [
             exiftool_bin,
             "-b",
@@ -322,13 +336,19 @@ def extract_previews_to_cache(
             *[str(p) for p in chunk],
         ]
         subprocess.run(cmd, capture_output=True, check=False)
-        if progress_cb:
-            done_extract = min(start + len(chunk), total)
-            progress_cb(
-                done_extract,
-                total * 2,
-                f"Extraindo previews via ExifTool ({done_extract}/{total})...",
-            )
+        return len(chunk)
+
+    done_extract = 0
+    with ThreadPoolExecutor(max_workers=2) as extract_pool:
+        extract_futures = [extract_pool.submit(_run_extract_chunk, ch) for ch in chunks]
+        for fut in as_completed(extract_futures):
+            done_extract += fut.result()
+            if progress_cb:
+                progress_cb(
+                    done_extract,
+                    total * 2,
+                    f"Extraindo previews via ExifTool ({done_extract}/{total})...",
+                )
 
     # Step 2: Normalize EXIF orientation, apply fallback if needed, and build thumbnails in parallel
     results: dict[Path, dict] = {}

@@ -860,6 +860,7 @@ class EditSession:
         self.last_apply_result: Optional[dict] = None
         self._worker: Optional[threading.Thread] = None
         self._scan_token: int = 0
+        self._start_time: Optional[float] = None
 
     def _update_progress(
         self,
@@ -955,6 +956,8 @@ class EditSession:
 
     def _run_scan_pipeline(self, root: Path, token: int) -> None:
         start_time = time.time()
+        with self._lock:
+            self._start_time = start_time
         try:
             exiftool_bin = find_exiftool()
             if not exiftool_bin:
@@ -1142,7 +1145,10 @@ class EditSession:
 
     def get_progress(self) -> JobProgress:
         with self._lock:
-            return self.progress.model_copy()
+            copy = self.progress.model_copy()
+            if copy.status == "running" and self._start_time is not None:
+                copy.elapsed_seconds = round(time.time() - self._start_time, 1)
+            return copy
 
     def get_session_payload(self) -> dict:
         with self._lock:

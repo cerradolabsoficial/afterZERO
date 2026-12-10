@@ -54,6 +54,9 @@ DEFAULT_LAPLACIAN_REF_WIDTH = 1200
 
 def find_exiftool() -> str | None:
     """Locate exiftool executable on PATH or standard macOS/Linux paths."""
+    env_path = os.environ.get("AFTERZERO_EXIFTOOL")
+    if env_path and os.path.isfile(env_path) and os.access(env_path, os.X_OK):
+        return env_path
     found = shutil.which("exiftool")
     if found:
         return found

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>afterZERO Cull — Nova triagem</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+button{font-family:inherit;cursor:pointer;color:inherit}
+.glass{position:relative;background:var(--g);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:1px solid var(--gb);box-shadow:inset 0 1px 0 var(--hl),inset 0 -1px 1px rgba(0,0,0,.05),0 24px 60px var(--sh),0 2px 6px var(--sh)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(165deg,var(--sheen),rgba(255,255,255,0) 42%);pointer-events:none}
+.pill{position:relative;height:44px;border-radius:22px;border:1px solid var(--gb);background:var(--p);color:var(--tx);box-shadow:inset 0 1px 0 var(--hl),0 4px 14px var(--sh);font-size:14px;font-weight:600;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.pill.on{background:var(--on);color:var(--onTx);box-shadow:inset 0 1px 0 var(--hl),0 8px 22px var(--sh),0 1px 2px var(--sh)}
+.pill.ghost{background:transparent;border-color:transparent;box-shadow:none}
+.prim{height:46px;padding:0 24px;border-radius:23px;border:1px solid var(--gb);background:linear-gradient(180deg,var(--pHi) 0%,var(--on) 55%,var(--pLo) 100%);color:var(--onTx);font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -2px 4px rgba(0,0,0,.15),0 10px 26px var(--glow)}
+.pearl{background:radial-gradient(circle at 34% 28%,#FFFFFF 0%,#F2F1F6 40%,#C9C7D3 100%);box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 -2px 3px rgba(0,0,0,.12),0 0 0 1px rgba(255,255,255,.7)}
+.chip{position:absolute;height:24px;padding:0 8px;border-radius:12px;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#FFFFFF;background:rgba(10,10,10,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.35)}
+.sc::-webkit-scrollbar{width:6px}.sc::-webkit-scrollbar-thumb{background:rgba(128,128,128,.35);border-radius:3px}
+</style>
+</helmet>
+<div style="{{rootStyle}}">
+  <div aria-hidden="true" style="position: absolute; inset: -12%; background: linear-gradient(120deg,#3B4A84 0%,#D0767A 30%,#8A5A3C 55%,#7FB2E5 80%,#2E2550 100%); filter: blur(90px) grayscale(1) contrast(1.1)"></div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: var(--ov)"></div>
+  <div style="position: relative; height: 100%; display: flex; flex-direction: column">
+    <header style="height: 76px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 22px">
+      <div style="display: flex; align-items: center; gap: 16px">
+        <div style="display: flex; align-items: baseline; gap: 2px">
+          <span style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 32px; line-height: 1">after</span>
+          <span style="font-weight: 700; font-size: 19px; letter-spacing: 0.1em">ZERO</span>
+          <span style="margin-left: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: var(--mu)">CULL</span>
+        </div>
+      </div>
+      <nav aria-label="Etapas" class="glass" style="display: flex; gap: 4px; padding: 5px; border-radius: 28px">
+        <a href="CullTriagem.dc.html" class="pill on" style="padding: 0 22px; text-decoration: none"><span style="font-size: 12px; opacity: 0.6">1</span>Triagem</a>
+        <a href="CullLote.dc.html" class="pill ghost" style="padding: 0 22px; text-decoration: none"><span style="font-size: 12px; opacity: 0.6">2</span>Edição em lote</a>
+      </nav>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <button class="pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7"/></svg>Guia rápido</button>
+<span class="pill" style="height: 36px; font-size: 13px; font-weight: 500; padding: 0 14px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #3DDC84; box-shadow: 0 0 8px #3DDC84"></span>ExifTool e MediaPipe prontos</span>
+      </div>
+    </header>
+    <div style="flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 18px 40px">
+      <section class="glass" style="width: 760px; border-radius: 36px; padding: 34px 38px 30px; display: flex; flex-direction: column; gap: 22px">
+        <div style="position: relative; display: flex; flex-direction: column; gap: 8px">
+          <h1 style="margin: 0; font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 52px; line-height: 1">Nova triagem</h1>
+          <p style="margin: 0; font-size: 15px; line-height: 1.5; color: var(--mu)">Escolha a pasta com os RAWs .CR2 e .CR3. O afterZERO agrupa as rajadas, detecta olhos fechados, mede a nitidez e já deixa os destaques pré-selecionados.</p>
+        </div>
+
+        <div style="position: relative; height: 150px; border-radius: 26px; border: 1.5px dashed var(--mu); background: var(--inset); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px">
+          <span class="pearl" style="width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #0A0A0A"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span>
+          <span style="font-size: 15px; font-weight: 600">Arraste a pasta de RAWs aqui</span>
+        </div>
+
+        <div style="position: relative; display: flex; gap: 8px">
+          <label for="cullPath" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Pasta raiz</label>
+          <input id="cullPath" value="/Volumes/SSD/Casamento Ana &amp; Léo/RAW" style="flex: 1; min-width: 0; height: 52px; border-radius: 26px; border: 1px solid var(--gb); background: var(--p); color: var(--tx); font: 500 14px Geist, sans-serif; padding: 0 20px; box-shadow: inset 0 1px 3px rgba(0,0,0,0.12)">
+          <button class="pill" style="height: 52px; border-radius: 26px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Escolher pasta</button>
+        </div>
+
+        <div style="position: relative; display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mu); margin-right: 4px">Recentes</span>
+          <button class="pill" style="height: 36px; font-size: 13px; padding: 0 14px">Ensaio Cerrado</button>
+          <button class="pill" style="height: 36px; font-size: 13px; padding: 0 14px">15 anos Eloá</button>
+          <button class="pill" style="height: 36px; font-size: 13px; padding: 0 14px">Agrishow LEM</button>
+        </div>
+
+        <div style="position: relative; border-radius: 24px; background: var(--inset); box-shadow: inset 0 0 0 1px var(--gb); padding: 0 18px">
+          <button onClick="{{toggleAdv}}" aria-expanded="{{adv}}" style="width: 100%; height: 52px; border: none; background: transparent; padding: 0; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600">
+            Parâmetros da análise
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{chev}}"/></svg>
+          </button>
+          <sc-if value="{{adv}}" hint-placeholder-val="{{true}}">
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 0 0 16px">
+              <sc-for list="{{params}}" as="pr" hint-placeholder-count="4">
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  <span style="font-size: 12px; color: var(--mu)">{{pr.label}}</span>
+                  <div style="height: 48px; border-radius: 24px; border: 1px solid var(--gb); background: var(--p); display: flex; align-items: center; justify-content: space-between; padding: 0 4px; box-shadow: inset 0 1px 0 var(--hl)">
+                    <button aria-label="Diminuir" onClick="{{pr.dec}}" style="width: 38px; height: 38px; border-radius: 19px; border: none; background: transparent; font-size: 18px">−</button>
+                    <span style="font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums">{{pr.txt}}</span>
+                    <button aria-label="Aumentar" onClick="{{pr.inc}}" style="width: 38px; height: 38px; border-radius: 19px; border: none; background: transparent; font-size: 18px">+</button>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+
+        <div style="position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+          <span style="font-size: 13px; color: var(--mu)">1.284 arquivos RAW encontrados</span>
+          <a href="CullProgresso.dc.html" class="prim" style="height: 56px; border-radius: 28px; padding: 0 30px; font-size: 15px; text-decoration: none">Analisar pasta
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Branco","Preto"],"default":"Branco"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { adv: true, p: { burst: 3.0, phash: 16, ear: 0.21, sharp: 65 } };
+  }
+  renderVals() {
+    const dark = (this.props.theme ?? 'Branco') === 'Preto';
+    const v = dark ? {
+      g: 'rgba(18,18,18,0.55)', gb: 'rgba(255,255,255,0.14)', hl: 'rgba(255,255,255,0.20)', sheen: 'rgba(255,255,255,0.08)',
+      p: 'rgba(255,255,255,0.06)', on: '#FFFFFF', onTx: '#0A0A0A', inset: 'rgba(255,255,255,0.04)', sh: 'rgba(0,0,0,0.6)',
+      tx: '#FAFAFA', mu: '#A6A6A6', ov: 'rgba(0,0,0,0.72)', track: 'rgba(255,255,255,0.16)', fill: '#FFFFFF',
+      pHi: '#FFFFFF', pLo: '#CFCFCF', glow: 'rgba(255,255,255,0.30)'
+    } : {
+      g: 'rgba(255,255,255,0.58)', gb: 'rgba(255,255,255,0.95)', hl: '#FFFFFF', sheen: 'rgba(255,255,255,0.6)',
+      p: 'rgba(255,255,255,0.55)', on: '#0A0A0A', onTx: '#FFFFFF', inset: 'rgba(0,0,0,0.035)', sh: 'rgba(0,0,0,0.10)',
+      tx: '#0A0A0A', mu: '#555555', ov: 'rgba(244,244,244,0.62)', track: 'rgba(0,0,0,0.12)', fill: '#0A0A0A',
+      pHi: '#3C3C3C', pLo: '#000000', glow: 'rgba(0,0,0,0.22)'
+    };
+    const rootStyle = 'position: relative; width: 100%; height: 900px; overflow: hidden; font-family: Geist, Inter, -apple-system, sans-serif; font-size: 14px; color: var(--tx); background: ' +
+      (dark ? '#050505' : '#EDEDED') + '; ' + Object.keys(v).map(k => '--' + k + ': ' + v[k]).join('; ');
+
+    const S = this.state;
+    const defs = [['burst', 'Rajada (s)', 0.5, 1, (x) => x.toFixed(1).replace('.', ',')], ['phash', 'Similaridade', 1, 0, String], ['ear', 'Olho fechado', 0.01, 2, (x) => x.toFixed(2).replace('.', ',')], ['sharp', 'Nitidez mín.', 5, 0, String]];
+    const params = defs.map(d => ({ label: d[1], txt: d[4](S.p[d[0]]),
+      dec: () => this.setState({ p: { ...S.p, [d[0]]: +(S.p[d[0]] - d[2]).toFixed(d[3]) } }),
+      inc: () => this.setState({ p: { ...S.p, [d[0]]: +(S.p[d[0]] + d[2]).toFixed(d[3]) } }) }));
+    return { rootStyle, params, adv: S.adv, chev: S.adv ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6', toggleAdv: () => this.setState({ adv: !S.adv }) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,210 +1,294 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="preto">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0d0e11" />
+  <meta name="theme-color" content="#050505" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>afterZERO — Triagem &amp; Edição em Lote</title>
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png" />
-  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="/static/styles.css" />
   <link rel="stylesheet" href="/static/batch_edit.css" />
+  <link rel="stylesheet" href="/static/skin/afterzero-cull-skin.css" />
 </head>
 <body>
-  <!-- Fixed Top Header -->
+  <!-- Top Header -->
   <header class="topbar" id="topbar">
     <div class="topbar-left">
       <div class="brand" id="brandHome" title="afterZERO — Triagem &amp; Edição em Lote">
-        <span class="brand-mark">★</span>
         <span class="brand-name">after<strong>ZERO</strong></span>
-        <span class="brand-tag">2.0</span>
+        <span class="brand-sub">CULL</span>
       </div>
 
-      <nav class="mode-switcher" role="tablist" aria-label="Etapas do fluxo">
-        <button class="mode-tab active" id="modeBtnCulling" data-mode="culling" role="tab" aria-selected="true" type="button">
-          ★ 1. Triagem
-        </button>
-        <button class="mode-tab" id="modeBtnEdit" data-mode="edit" role="tab" aria-selected="false" type="button">
-          🎨 2. Edição em Lote
-        </button>
-      </nav>
-
       <div class="active-folder-pill hidden culling-only" id="activeFolderPill" title="">
-        <span class="folder-icon">📁</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        </svg>
         <span class="folder-path-text" id="activeFolderText"></span>
+        <span class="folder-count-meta" id="activeFolderCount"></span>
         <button class="btn-link" id="btnChangeFolder" type="button">Trocar</button>
       </div>
     </div>
 
     <div class="topbar-center">
-      <div class="counter-pill culling-only" id="highlightCounter" aria-live="polite">
-        <span class="counter-star">★</span>
-        <span>Selecionadas para Highlights: <strong id="countHighlights">0</strong> / Total: <strong id="countTotal">0</strong></span>
-      </div>
-
-      <div class="counter-pill edit-only hidden" id="editStatusPill" aria-live="polite">
-        <span class="counter-star">🎨</span>
-        <span>Âncoras: <strong id="editTopAnchors">0</strong> · Alvos: <strong id="editTopSelected">0</strong> / <strong id="editTopTargets">0</strong></span>
-      </div>
+      <nav class="mode-switcher mode-tabs" role="tablist" aria-label="Etapas do fluxo">
+        <button class="mode-tab active" id="modeBtnCulling" data-mode="culling" role="tab" aria-selected="true" type="button">
+          <span class="mode-num">1</span>Triagem
+        </button>
+        <button class="mode-tab" id="modeBtnEdit" data-mode="edit" role="tab" aria-selected="false" type="button">
+          <span class="mode-num">2</span>Edição em lote
+        </button>
+      </nav>
     </div>
 
     <div class="topbar-right">
-      <button class="btn btn-ghost btn-sm" id="btnQuickGuide" type="button" title="Cola rápida TDAH com o passo a passo completo">
-        📖 Guia Rápido
-      </button>
+      <div class="topbar-status-pill" id="systemStatus" title="Status do ExifTool e MediaPipe">
+        <span class="status-dot" id="exiftoolDot"></span>
+        <span id="systemStatusText">Verificando ExifTool e MediaPipe...</span>
+      </div>
 
       <div class="topbar-action-group culling-only" id="cullingTopbarActions">
-        <button class="btn btn-secondary hidden" id="btnUndoMove" type="button" title="Restaurar arquivos da última movimentação via undo_log.json">
-          ↩ Desfazer última movimentação
+        <div class="counter-pill" id="highlightCounter" aria-live="polite">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" />
+          </svg>
+          <strong id="countHighlights">0</strong>
+          <span class="muted-label">de <strong id="countTotal">0</strong></span>
+        </div>
+
+        <button class="btn btn-icon-only hidden" id="btnUndoMove" type="button" title="Restaurar arquivos da última movimentação via undo_log.json" aria-label="Desfazer última movimentação">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+          </svg>
         </button>
+
         <button class="btn btn-primary" id="btnMoveHighlights" type="button" disabled>
-          Mover Highlights <span class="btn-badge" id="btnMoveCount">0</span>
+          <span>Mover <span class="btn-badge" id="btnMoveCount">0</span> destaques</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+            <path d="m13 6 6 6-6 6" />
+          </svg>
         </button>
       </div>
 
       <div class="topbar-action-group edit-only hidden" id="editTopbarActions">
-        <button class="btn btn-secondary hidden" id="btnEditTopUndo" type="button" title="Desfazer última edição em lote via edit_undo_log.json">
-          ↩ Desfazer edição
+        <div class="counter-pill" id="editStatusPill" aria-live="polite">
+          <span><strong id="editTopAnchors">0</strong> <span class="muted-label">âncoras</span></span>
+          <span class="pill-sep" aria-hidden="true"></span>
+          <span><strong id="editTopSelected">0</strong><span class="muted-label">/<strong id="editTopTargets">0</strong> alvos</span></span>
+        </div>
+
+        <button class="btn btn-icon-only hidden" id="btnEditTopUndo" type="button" title="Desfazer última edição em lote via edit_undo_log.json" aria-label="Desfazer edição em lote">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+          </svg>
         </button>
+
+        <button class="btn" id="btnEditTopLr" type="button" title="Abrir Adobe Lightroom">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 3h6v6" />
+            <path d="M10 14 21 3" />
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+          </svg>
+          <span>Abrir Lightroom</span>
+        </button>
+
         <button class="btn btn-primary hidden" id="btnEditTopApply" type="button" disabled>
-          ✨ Aplicar Lote <span class="btn-badge" id="btnEditTopCount">0</span>
+          <span>Aplicar lote (<span class="btn-badge" id="btnEditTopCount">0</span>)</span>
         </button>
       </div>
+
+      <button class="btn btn-icon-only" id="btnTheme" type="button" aria-label="Alternar tema" title="Alternar tema (Shift+T)"></button>
+
+      <button class="btn" id="btnQuickGuide" type="button" title="Guia rápido com o passo a passo completo">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" />
+          <path d="M8 7h7" />
+        </svg>
+        <span>Guia rápido</span>
+      </button>
     </div>
   </header>
 
   <!-- ==================== WORKSPACE 1: TRIAGEM ==================== -->
   <div id="cullingWorkspace">
-    <!-- Sticky Filter & View Toolbar (shown when photos loaded) -->
-    <section class="toolbar hidden" id="reviewToolbar">
-      <div class="toolbar-group filter-tabs" role="tablist" aria-label="Filtros rápidos">
-        <button class="filter-tab active" data-filter="all" role="tab" aria-selected="true" type="button">
-          Todas <span class="tab-count" id="tabCountAll">0</span>
-        </button>
-        <button class="filter-tab" data-filter="highlights" role="tab" aria-selected="false" type="button">
-          <span class="gold-dot">★</span> Pré-selecionadas (Highlights) <span class="tab-count" id="tabCountHighlights">0</span>
-        </button>
-        <button class="filter-tab" data-filter="rejected" role="tab" aria-selected="false" type="button">
-          <span class="red-dot">●</span> Descartadas (Olho fechado / Sem foco) <span class="tab-count" id="tabCountRejected">0</span>
-        </button>
-      </div>
-
-      <div class="toolbar-group toolbar-controls">
-        <div class="segmented" role="group" aria-label="Modo de visualização">
-          <button class="seg-btn active" id="viewGroupsBtn" data-view="groups" type="button">Por Grupos</button>
-          <button class="seg-btn" id="viewGridBtn" data-view="grid" type="button">Grade</button>
-        </div>
-
-        <label class="zoom-slider-wrap" title="Tamanho das miniaturas">
-          <span class="slider-icon">⊞</span>
-          <input type="range" id="thumbSizeSlider" min="190" max="420" step="10" value="270" />
-        </label>
-
-        <button class="btn btn-ghost btn-sm" id="btnResetAuto" type="button" title="Restaurar a pré-seleção automática da análise técnica">
-          Restaurar IA
-        </button>
-
-        <div class="shortcuts-hint" title="Atalhos de teclado disponíveis">
-          <kbd>←</kbd><kbd>→</kbd> Navegar
-          <kbd>Espaço</kbd> Highlight
-          <kbd>Enter</kbd> Zoom
-        </div>
-      </div>
-    </section>
-
-    <!-- Main Workspace -->
     <main class="main-content" id="mainContent">
       <!-- Setup / Folder Selection Card -->
       <section class="setup-section" id="setupSection">
         <div class="setup-card">
           <div class="setup-header">
-            <h1>Triagem Inteligente de RAWs Canon</h1>
+            <h1>Nova triagem</h1>
             <p>
-              Informe a pasta raiz contendo arquivos <code>.CR2</code> e <code>.CR3</code>.
-              O sistema extrai previews via <strong>ExifTool</strong> em cache oculto, agrupa rajadas por EXIF + Perceptual Hash e analisa olhos (EAR nos 2 maiores rostos) e nitidez automaticamente.
+              Escolha a pasta com os RAWs <code>.CR2</code> e <code>.CR3</code>. O afterZERO agrupa as rajadas, detecta olhos fechados, mede a nitidez e já deixa os destaques pré-selecionados.
             </p>
           </div>
 
           <form id="scanForm" class="scan-form">
+            <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Arraste a pasta de RAWs aqui ou clique para escolher">
+              <span class="drop-zone-icon az-pearl">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 15V3" />
+                  <path d="m7 8 5-5 5 5" />
+                  <path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
+                </svg>
+              </span>
+              <span class="drop-zone-label">Arraste a pasta de RAWs aqui</span>
+            </div>
+
             <div class="input-row">
               <input
                 type="text"
                 id="rootDirInput"
                 class="path-input"
-                placeholder="/Users/voce/Fotos/Ensaio_Canon_RAW"
+                placeholder="/Volumes/SSD/Casamento/RAW"
                 autocomplete="off"
                 spellcheck="false"
                 required
               />
-              <button type="button" class="btn btn-secondary" id="btnPickFolder">
-                📁 Escolher Pasta…
+              <button type="button" class="btn" id="btnPickFolder">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                </svg>
+                <span>Escolher pasta</span>
               </button>
-              <button type="submit" class="btn btn-primary btn-lg" id="btnStartScan">
-                Analisar Pasta
-              </button>
+            </div>
+
+            <!-- Pastas recentes -->
+            <div class="recent-row hidden" id="cullRecentWrap">
+              <span class="recent-label">Recentes</span>
+              <div class="chips-row" id="cullRecentChips"></div>
             </div>
 
             <!-- Undo Banner if selected folder already has undo_log.json -->
             <div class="inline-undo-banner hidden" id="setupUndoBanner">
               <div class="inline-undo-info">
-                <span class="undo-icon">↩</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 14 4 9l5-5" />
+                  <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+                </svg>
                 <span id="setupUndoText">Esta pasta possui um registro undo_log.json disponível.</span>
               </div>
-              <button type="button" class="btn btn-secondary btn-sm" id="btnSetupUndo">
+              <button type="button" class="btn btn-sm" id="btnSetupUndo">
                 Desfazer última movimentação
               </button>
             </div>
 
-            <details class="advanced-settings">
-              <summary>Ajustes técnicos da análise automática</summary>
+            <details class="advanced-settings" open>
+              <summary>
+                <span>Parâmetros da análise</span>
+                <svg class="chev-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </summary>
               <div class="settings-grid">
                 <label class="setting-field">
-                  <span>Intervalo de rajada (segundos)</span>
-                  <input type="number" id="paramBurstSeconds" value="3.0" min="0.2" max="60" step="0.5" />
+                  <span>Rajada (s)</span>
+                  <div class="num-stepper">
+                    <button type="button" data-step-target="paramBurstSeconds" data-step-dir="-1" aria-label="Diminuir intervalo de rajada">−</button>
+                    <input type="number" id="paramBurstSeconds" value="3.0" min="0.2" max="60" step="0.5" />
+                    <button type="button" data-step-target="paramBurstSeconds" data-step-dir="1" aria-label="Aumentar intervalo de rajada">+</button>
+                  </div>
                   <small>Diferença máxima de Timestamp EXIF entre fotos da mesma sequência.</small>
                 </label>
                 <label class="setting-field">
-                  <span>Tolerância visual (pHash)</span>
-                  <input type="number" id="paramPhashThreshold" value="16" min="0" max="64" step="1" />
-                  <small>Distância máxima de Hamming (0–64). Menor = exige enquadramento mais parecido.</small>
+                  <span>Similaridade</span>
+                  <div class="num-stepper">
+                    <button type="button" data-step-target="paramPhashThreshold" data-step-dir="-1" aria-label="Diminuir similaridade">−</button>
+                    <input type="number" id="paramPhashThreshold" value="16" min="0" max="64" step="1" />
+                    <button type="button" data-step-target="paramPhashThreshold" data-step-dir="1" aria-label="Aumentar similaridade">+</button>
+                  </div>
+                  <small>Distância máxima de Hamming (0–64).</small>
                 </label>
                 <label class="setting-field">
-                  <span>Abertura mínima dos olhos (EAR)</span>
-                  <input type="number" id="paramEarThreshold" value="0.21" min="0.08" max="0.38" step="0.01" />
-                  <small>Abaixo deste valor nos 2 maiores rostos, a foto recebe alerta "Olho fechado".</small>
+                  <span>Olho fechado</span>
+                  <div class="num-stepper">
+                    <button type="button" data-step-target="paramEarThreshold" data-step-dir="-1" aria-label="Diminuir limiar de olho fechado">−</button>
+                    <input type="number" id="paramEarThreshold" value="0.21" min="0.08" max="0.38" step="0.01" />
+                    <button type="button" data-step-target="paramEarThreshold" data-step-dir="1" aria-label="Aumentar limiar de olho fechado">+</button>
+                  </div>
+                  <small>Abaixo deste valor nos 2 maiores rostos, alerta Olho fechado.</small>
                 </label>
                 <label class="setting-field">
-                  <span>Limiar de nitidez (Laplaciano)</span>
-                  <input type="number" id="paramSharpnessThreshold" value="65" min="5" max="500" step="5" />
-                  <small>Abaixo deste valor na região do rosto/olhos (ou centro), marca como "Borrada".</small>
+                  <span>Nitidez mín.</span>
+                  <div class="num-stepper">
+                    <button type="button" data-step-target="paramSharpnessThreshold" data-step-dir="-1" aria-label="Diminuir nitidez mínima">−</button>
+                    <input type="number" id="paramSharpnessThreshold" value="65" min="5" max="500" step="5" />
+                    <button type="button" data-step-target="paramSharpnessThreshold" data-step-dir="1" aria-label="Aumentar nitidez mínima">+</button>
+                  </div>
+                  <small>Limiar de nitidez Laplaciano.</small>
                 </label>
               </div>
             </details>
-          </form>
 
-          <div class="system-status" id="systemStatus">
-            <span class="status-dot" id="exiftoolDot"></span>
-            <span id="systemStatusText">Verificando ExifTool e modelo MediaPipe...</span>
-          </div>
+            <div class="setup-footer-row">
+              <span class="setup-count-hint" id="setupRawCountHint">Suporta arquivos Canon .CR2 e .CR3 com sidecars .XMP</span>
+              <button type="submit" class="btn btn-primary btn-lg" id="btnStartScan">
+                <span>Analisar pasta</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m13 6 6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+          </form>
         </div>
       </section>
 
       <!-- Progress Section -->
       <section class="progress-section hidden" id="progressSection">
         <div class="progress-card">
-          <div class="progress-spinner"></div>
-          <h2 id="progressTitle">Processando arquivos RAW...</h2>
-          <p class="progress-message" id="progressMessage">Iniciando pipeline...</p>
-          <div class="progress-bar-track">
-            <div class="progress-bar-fill" id="progressBarFill" style="width: 0%"></div>
+          <div class="progress-ring-wrap">
+            <div class="progress-ring-pearl az-pearl"></div>
+            <div class="progress-ring-inner"></div>
+            <svg class="progress-ring-svg" viewBox="0 0 260 260" role="img" aria-label="Progresso da análise">
+              <circle class="progress-ring-track" cx="130" cy="130" r="118" />
+              <circle class="progress-ring-fill" id="progressRingFill" cx="130" cy="130" r="118" stroke-dasharray="0 741.4" />
+            </svg>
+            <div class="progress-ring-center">
+              <span class="progress-ring-pct" id="progressPercent">0%</span>
+              <span class="progress-ring-count" id="progressCount">0 / 0</span>
+            </div>
           </div>
-          <div class="progress-meta">
-            <span id="progressCount">0 / 0</span>
-            <span id="progressPercent">0%</span>
-            <span id="progressElapsed">0.0s</span>
+
+          <div class="progress-right">
+            <div>
+              <h2 id="progressTitle">Analisando</h2>
+              <p class="progress-message" id="progressMessage">Iniciando pipeline...</p>
+            </div>
+
+            <ol class="progress-stages" id="progressStages">
+              <li class="progress-stage-item now" data-stage="extract">
+                <span class="stage-left"><span class="stage-mark">1</span>Extrair previews</span>
+                <span class="stage-meta">ExifTool</span>
+              </li>
+              <li class="progress-stage-item" data-stage="group">
+                <span class="stage-left"><span class="stage-mark">2</span>Agrupar rajadas</span>
+                <span class="stage-meta">EXIF + pHash</span>
+              </li>
+              <li class="progress-stage-item" data-stage="faces">
+                <span class="stage-left"><span class="stage-mark">3</span>Rostos e olhos</span>
+                <span class="stage-meta">2 maiores rostos</span>
+              </li>
+              <li class="progress-stage-item" data-stage="sharpness">
+                <span class="stage-left"><span class="stage-mark">4</span>Nitidez</span>
+                <span class="stage-meta">Laplaciano</span>
+              </li>
+              <li class="progress-stage-item" data-stage="select">
+                <span class="stage-left"><span class="stage-mark">5</span>Pré-seleção</span>
+                <span class="stage-meta">Melhor de cada rajada</span>
+              </li>
+            </ol>
+
+            <div class="progress-bar-track sr-bar" aria-hidden="true">
+              <div class="progress-bar-fill" id="progressBarFill" style="width: 0%"></div>
+            </div>
+
+            <div class="progress-footer">
+              <span class="progress-elapsed" id="progressElapsed">0.0s</span>
+              <button type="button" class="btn btn-sm" id="btnCancelScan">Voltar ao início</button>
+            </div>
           </div>
         </div>
       </section>
@@ -212,30 +296,170 @@
       <!-- Post-Move Completion Banner -->
       <section class="complete-section hidden" id="completeSection">
         <div class="complete-card">
-          <div class="complete-icon">✓</div>
-          <h2>Highlights movidas com segurança!</h2>
+          <div class="complete-icon" aria-hidden="true">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m5 12 5 5L20 7" />
+            </svg>
+          </div>
+          <h2>Triagem concluída</h2>
           <p id="completeSummary"></p>
+
+          <div class="complete-stats-grid" id="completeStatsGrid"></div>
+
           <div class="complete-details" id="completeDetails"></div>
+
+          <div class="complete-next-step">
+            <span class="complete-next-label">Próximo passo</span>
+            <p>Abra <code>/highlights</code> no Lightroom, edite de 2 a 5 fotos-âncora (uma por clima de luz) e salve os <code>.xmp</code>. Depois volte aqui.</p>
+          </div>
+
           <div class="complete-actions">
-            <button type="button" class="btn btn-secondary" id="btnCompleteUndo">
-              ↩ Desfazer última movimentação
+            <button type="button" class="btn" id="btnCompleteUndo">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 14 4 9l5-5" />
+                <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+              </svg>
+              <span>Desfazer movimentação</span>
             </button>
-            <button type="button" class="btn btn-secondary" id="btnNewFolder">
-              Analisar outra pasta
-            </button>
+            <button type="button" class="btn" id="btnNewFolder">Nova pasta</button>
             <button type="button" class="btn btn-primary" id="btnGoToBatchEdit">
-              🎨 Continuar para Edição em Lote com /highlights →
+              <span>Continuar para Edição em lote</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m13 6 6 6-6 6" />
+              </svg>
             </button>
           </div>
         </div>
       </section>
 
-      <!-- Gallery Container -->
+      <!-- Gallery + Inspector Split (Triagem) -->
       <section class="gallery-section hidden" id="gallerySection">
-        <div id="galleryContainer"></div>
-        <div class="empty-state hidden" id="emptyFilterState">
-          <p>Nenhuma foto corresponde a este filtro.</p>
-          <button type="button" class="btn btn-secondary btn-sm" id="btnClearFilter">Ver todas as fotos</button>
+        <div class="culling-split">
+          <div class="culling-gallery-col">
+            <!-- Review Toolbar -->
+            <section class="toolbar hidden" id="reviewToolbar">
+              <div class="toolbar-group filter-tabs" role="tablist" aria-label="Filtros rápidos">
+                <button class="filter-tab active" data-filter="all" role="tab" aria-selected="true" type="button">
+                  Todas <span class="tab-count" id="tabCountAll">0</span>
+                </button>
+                <button class="filter-tab" data-filter="highlights" role="tab" aria-selected="false" type="button">
+                  Destaques <span class="tab-count" id="tabCountHighlights">0</span>
+                </button>
+                <button class="filter-tab" data-filter="rejected" role="tab" aria-selected="false" type="button">
+                  Rejeitadas <span class="tab-count" id="tabCountRejected">0</span>
+                </button>
+                <button class="filter-tab" data-filter="eyes_closed" role="tab" aria-selected="false" type="button">
+                  Olho fechado <span class="tab-count" id="tabCountEyesClosed">0</span>
+                </button>
+              </div>
+
+              <div class="toolbar-group toolbar-controls">
+                <div class="segmented" role="group" aria-label="Modo de visualização">
+                  <button class="seg-btn active" id="viewGroupsBtn" data-view="groups" type="button">Rajadas</button>
+                  <button class="seg-btn" id="viewGridBtn" data-view="grid" type="button">Grade</button>
+                </div>
+
+                <label class="zoom-slider-wrap zoom-pill" title="Tamanho das miniaturas">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="5" y="5" width="14" height="14" rx="2" />
+                  </svg>
+                  <input type="range" id="thumbSizeSlider" min="170" max="420" step="10" value="230" />
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="3" />
+                  </svg>
+                </label>
+
+                <button class="btn btn-icon-only lg" id="btnResetAuto" type="button" title="Restaurar a pré-seleção automática da análise técnica" aria-label="Restaurar pré-seleção automática">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
+                </button>
+              </div>
+            </section>
+
+            <div id="galleryContainer"></div>
+
+            <div class="empty-state hidden" id="emptyFilterState">
+              <p>Nenhuma foto corresponde a este filtro.</p>
+              <button type="button" class="btn btn-sm" id="btnClearFilter">Ver todas as fotos</button>
+            </div>
+          </div>
+
+          <!-- Right Inspector Panel (388px) -->
+          <aside id="inspector" aria-label="Painel Inspecionar">
+            <div class="inspector-head">
+              <span class="az-panel-title">Inspecionar</span>
+              <span class="inspector-pos" id="inspectorPos">—</span>
+            </div>
+
+            <div class="inspector-body">
+              <div class="inspector-preview-wrap" id="inspectorPreviewWrap" title="Clique duplo ou Enter para ampliar">
+                <img id="inspectorImg" src="" alt="Pré-visualização da foto em foco" />
+                <span class="az-chip" id="inspectorFilename">—</span>
+              </div>
+
+              <div class="inspector-exif" id="inspectorExif">
+                <span>Sem EXIF</span>
+              </div>
+
+              <div class="az-analysis" id="inspectorAnalysis">
+                <div class="az-analysis-row" id="inspectorRowSharp">
+                  <span class="az-label">Nitidez</span>
+                  <span class="az-val-wrap">
+                    <span class="az-meter"><span id="inspectorSharpBar" style="width: 0%"></span></span>
+                    <span class="az-value" id="inspectorSharpVal">—</span>
+                  </span>
+                </div>
+                <div class="az-analysis-row" id="inspectorRowEyes">
+                  <span class="az-label">Olhos</span>
+                  <span class="az-value" id="inspectorEyesVal">—</span>
+                </div>
+                <div class="az-analysis-row" id="inspectorRowExposure">
+                  <span class="az-label">Exposição</span>
+                  <span class="az-value" id="inspectorExposureVal">—</span>
+                </div>
+                <div class="az-analysis-row" id="inspectorRowBurst">
+                  <span class="az-label">Na rajada</span>
+                  <span class="az-value" id="inspectorBurstVal">—</span>
+                </div>
+              </div>
+
+              <div class="inspector-actions-grid">
+                <button type="button" class="btn inspector-btn-tall" id="btnInspectorHighlight">
+                  <span class="btn-row-main" id="inspectorHlLabel">Destacar</span>
+                  <kbd class="az-kbd">Espaço</kbd>
+                </button>
+                <button type="button" class="btn inspector-btn-tall" id="btnInspectorReject">
+                  <span class="btn-row-main" id="inspectorRejLabel">Rejeitar</span>
+                  <kbd class="az-kbd">X</kbd>
+                </button>
+                <button type="button" class="btn inspector-btn-short" id="btnInspectorZoom">
+                  <span>Zoom 100%</span>
+                  <kbd class="az-kbd">Enter</kbd>
+                </button>
+                <button type="button" class="btn inspector-btn-short" id="btnInspectorCompare">
+                  <span>Comparar</span>
+                  <kbd class="az-kbd">C</kbd>
+                </button>
+              </div>
+            </div>
+
+            <div class="inspector-footer">
+              <button type="button" class="btn btn-prev-burst" id="btnInspectorPrevBurst" aria-label="Rajada anterior" title="Rajada anterior">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+              </button>
+              <button type="button" class="btn az-pill on btn-next-burst" id="btnInspectorNextBurst">
+                <span>Próxima rajada</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+            </div>
+          </aside>
         </div>
       </section>
     </main>
@@ -244,26 +468,26 @@
   <!-- ==================== WORKSPACE 2: EDIÇÃO EM LOTE ==================== -->
   <div id="editWorkspace" class="hidden">
     <main class="main-content edit-main">
-      <!-- Visual 4-step ADHD-friendly Stepper -->
+      <!-- Visual 4-step Stepper -->
       <div class="stepper-bar" id="editStepper">
         <div class="step-pill active" data-step="1">
           <span class="step-num">1</span>
-          <span class="step-text">Pasta e Lightroom</span>
+          <span class="step-text">Pasta</span>
         </div>
         <div class="step-arrow">→</div>
         <div class="step-pill" data-step="2">
           <span class="step-num">2</span>
-          <span class="step-text">Editar 2–5 Âncoras</span>
+          <span class="step-text">Âncoras no Lightroom</span>
         </div>
         <div class="step-arrow">→</div>
         <div class="step-pill" data-step="3">
           <span class="step-num">3</span>
-          <span class="step-text">Conferir e Ajustar</span>
+          <span class="step-text">Revisar</span>
         </div>
         <div class="step-arrow">→</div>
         <div class="step-pill" data-step="4">
           <span class="step-num">4</span>
-          <span class="step-text">Ler no Lightroom</span>
+          <span class="step-text">Aplicar</span>
         </div>
       </div>
 
@@ -271,7 +495,7 @@
       <section class="edit-setup-panel" id="editSetupPanel">
         <div class="setup-card edit-card-wide">
           <div class="setup-header">
-            <h1>Edição em Lote Inteligente (Few-Shot)</h1>
+            <h1>Edição em lote</h1>
             <p>
               Você edita <strong>2 a 5 fotos-âncora</strong> no Lightroom (uma para cada clima de luz).
               O afterZERO lê seus ajustes, analisa a luz real de cada RAW e replica com compensação de exposição, cor e pele nas demais fotos do álbum.
@@ -303,21 +527,32 @@
                 spellcheck="false"
                 required
               />
-              <button type="button" class="btn btn-secondary" id="btnEditPickFolder">
-                📁 Escolher Pasta…
+              <button type="button" class="btn" id="btnEditPickFolder">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                </svg>
+                <span>Escolher pasta</span>
               </button>
-              <button type="button" class="btn btn-ghost" id="btnEditOpenFinder" title="Abrir esta pasta no Finder">
-                🔍 Finder
+              <button type="button" class="btn" id="btnEditOpenFinder" title="Abrir esta pasta no Finder">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M15 3h6v6" />
+                  <path d="M10 14 21 3" />
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                </svg>
+                <span>Finder</span>
               </button>
             </div>
 
             <!-- Undo Banner if folder has edit_undo_log.json -->
             <div class="inline-undo-banner hidden" id="editSetupUndoBanner">
               <div class="inline-undo-info">
-                <span class="undo-icon">↩</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 14 4 9l5-5" />
+                  <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+                </svg>
                 <span id="editSetupUndoText">Esta pasta tem uma edição em lote recente que pode ser desfeita.</span>
               </div>
-              <button type="button" class="btn btn-secondary btn-sm" id="btnEditSetupUndo">
+              <button type="button" class="btn btn-sm" id="btnEditSetupUndo">
                 Desfazer edição em lote
               </button>
             </div>
@@ -341,15 +576,24 @@
               </div>
             </div>
 
-            <!-- Dynamic ADHD Reminder Box -->
+            <!-- Dynamic Reminder Box -->
             <div class="adhd-reminder-box" id="editReminderBox"></div>
 
             <div class="edit-setup-actions">
-              <button type="button" class="btn btn-secondary" id="btnEditLaunchLr">
-                🚀 Abrir Lightroom
+              <button type="button" class="btn" id="btnEditLaunchLr">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M15 3h6v6" />
+                  <path d="M10 14 21 3" />
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                </svg>
+                <span>Abrir Lightroom</span>
               </button>
               <button type="submit" class="btn btn-primary btn-lg" id="btnEditStartScan">
-                🔍 Escanear Pasta e Detectar Âncoras
+                <span>Escanear pasta e detectar âncoras</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m13 6 6 6-6 6" />
+                </svg>
               </button>
             </div>
           </form>
@@ -359,16 +603,30 @@
       <!-- STEP 2: Progress -->
       <section class="progress-section hidden" id="editProgressPanel">
         <div class="progress-card">
-          <div class="progress-spinner"></div>
-          <h2>Analisando RAWs, rostos e âncoras...</h2>
-          <p class="progress-message" id="editProgressMessage">Iniciando...</p>
-          <div class="progress-bar-track">
-            <div class="progress-bar-fill" id="editProgressBarFill" style="width: 0%"></div>
+          <div class="progress-ring-wrap">
+            <div class="progress-ring-pearl az-pearl"></div>
+            <div class="progress-ring-inner"></div>
+            <svg class="progress-ring-svg" viewBox="0 0 260 260" role="img" aria-label="Progresso da análise em lote">
+              <circle class="progress-ring-track" cx="130" cy="130" r="118" />
+              <circle class="progress-ring-fill" id="editProgressRingFill" cx="130" cy="130" r="118" stroke-dasharray="0 741.4" />
+            </svg>
+            <div class="progress-ring-center">
+              <span class="progress-ring-pct" id="editProgressPercent">0%</span>
+              <span class="progress-ring-count" id="editProgressCount">0 / 0</span>
+            </div>
           </div>
-          <div class="progress-meta">
-            <span id="editProgressCount">0 / 0</span>
-            <span id="editProgressPercent">0%</span>
-            <span id="editProgressElapsed">0.0s</span>
+
+          <div class="progress-right">
+            <div>
+              <h2>Analisando lote</h2>
+              <p class="progress-message" id="editProgressMessage">Iniciando...</p>
+            </div>
+            <div class="progress-bar-track sr-bar" aria-hidden="true">
+              <div class="progress-bar-fill" id="editProgressBarFill" style="width: 0%"></div>
+            </div>
+            <div class="progress-footer">
+              <span class="progress-elapsed" id="editProgressElapsed">0.0s</span>
+            </div>
           </div>
         </div>
       </section>
@@ -378,159 +636,199 @@
         <!-- Active Folder Summary Bar -->
         <div class="edit-context-topbar">
           <div class="edit-folder-summary">
-            <span class="folder-icon">📁</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            </svg>
             <code id="editActiveFolderLabel"></code>
             <button type="button" class="btn-link" id="btnEditChangeFolder">Trocar pasta</button>
           </div>
           <div class="edit-top-quick-btns">
-            <button type="button" class="btn btn-ghost btn-sm" id="btnEditReviewFinder">Abrir no Finder</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btnEditReviewLr">Abrir Lightroom</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="btnEditRescan">🔄 Re-escanear pasta</button>
+            <button type="button" class="btn btn-sm" id="btnEditReviewFinder">Abrir no Finder</button>
+            <button type="button" class="btn btn-sm" id="btnEditReviewLr">Abrir Lightroom</button>
+            <button type="button" class="btn btn-sm" id="btnEditRescan">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <span>Re-escanear pasta</span>
+            </button>
           </div>
         </div>
 
         <!-- Zero Anchors Friendly Guidance -->
         <div class="no-anchors-card hidden" id="editNoAnchorsCard">
-          <div class="no-anchors-icon">💡</div>
-          <h2>Nenhuma foto-âncora (.xmp editado) encontrada ainda</h2>
+          <div class="no-anchors-icon az-pearl" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v4" />
+              <path d="M12 16h.01" />
+            </svg>
+          </div>
+          <h2>Nenhuma foto-âncora encontrada ainda</h2>
           <p id="editNoAnchorsText">
             Encontrei fotos RAW nesta pasta, mas nenhuma tem arquivo <code>.xmp</code> com edição ainda.
           </p>
           <div class="no-anchors-steps" id="editNoAnchorsSteps"></div>
           <div class="no-anchors-actions">
-            <button type="button" class="btn btn-secondary" id="btnNoAnchorLr">🚀 Abrir Lightroom</button>
-            <button type="button" class="btn btn-secondary" id="btnNoAnchorFinder">📁 Abrir Pasta no Finder</button>
-            <button type="button" class="btn btn-primary" id="btnNoAnchorRescan">🔄 Já editei! Re-escanear agora</button>
+            <button type="button" class="btn" id="btnNoAnchorLr">Abrir Lightroom</button>
+            <button type="button" class="btn" id="btnNoAnchorFinder">Abrir pasta no Finder</button>
+            <button type="button" class="btn btn-primary" id="btnNoAnchorRescan">Já editei — re-escanear agora</button>
           </div>
         </div>
 
-        <!-- When anchors exist -->
+        <!-- When anchors exist: 2-column Liquid Glass layout -->
         <div id="editHasAnchorsContent" class="hidden">
-          <!-- Anchors Detected -->
-          <div class="edit-panel-block">
-            <div class="panel-block-header">
-              <div>
-                <h2>1. Fotos-Âncora Detectadas</h2>
-                <p class="panel-block-sub">Suas referências de estilo. Desmarque se não quiser usar alguma, ou dê um apelido (ex: "Cerimônia", "Externo").</p>
+          <div class="edit-review-split">
+            <!-- Main Column -->
+            <div class="edit-review-main">
+              <div class="edit-section-heading">
+                <h2>Contextos de luz</h2>
+                <span>Cada foto segue a âncora com a luz mais parecida</span>
+              </div>
+
+              <div class="contexts-grid" id="editContextsGrid"></div>
+
+              <div class="orphan-banner hidden" id="editOrphanBanner">
+                <div class="orphan-banner-text">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 8v4" />
+                    <path d="M12 16h.01" />
+                  </svg>
+                  <span id="editOrphanText"></span>
+                </div>
+                <button type="button" class="btn btn-sm" id="btnFilterOrphans">Ver só essas</button>
+              </div>
+
+              <!-- Anchors fine control -->
+              <div class="edit-panel-block">
+                <div class="panel-block-header">
+                  <div>
+                    <h2>Fotos-âncora detectadas</h2>
+                    <p class="panel-block-sub">Suas referências de estilo. Desmarque para desativar ou dê um apelido para cada clima.</p>
+                  </div>
+                </div>
+                <div class="anchors-grid" id="editAnchorsGrid"></div>
+              </div>
+
+              <!-- Target Photos Grid -->
+              <div class="edit-panel-block" id="editTargetsBlock">
+                <div class="targets-toolbar">
+                  <div>
+                    <h2 style="font-size:18px;font-weight:700;">Fotos alvo</h2>
+                    <p class="panel-block-sub">Clique em uma foto para incluir ou ignorar, ou troque a âncora dela.</p>
+                  </div>
+                  <div class="targets-actions">
+                    <button type="button" class="btn btn-sm" id="btnEditSelectAll">Selecionar todas</button>
+                    <button type="button" class="btn btn-sm" id="btnEditSelectNone">Desmarcar todas</button>
+                  </div>
+                </div>
+                <div class="targets-grid" id="editTargetsGrid"></div>
               </div>
             </div>
-            <div class="anchors-grid" id="editAnchorsGrid"></div>
-          </div>
 
-          <!-- Contexts + Orphan Warning -->
-          <div class="edit-panel-block">
-            <div class="panel-block-header">
-              <div>
-                <h2>2. Mapa de Contextos de Luz</h2>
-                <p class="panel-block-sub">Cada bloco de fotos do álbum foi pareado com a âncora mais compatível.</p>
-              </div>
-            </div>
-            <div class="contexts-grid" id="editContextsGrid"></div>
-            <div class="orphan-banner hidden" id="editOrphanBanner">
-              <div class="orphan-banner-text">
-                <strong>⚠ Atenção — fotos com luz diferente:</strong>
-                <span id="editOrphanText"></span>
-              </div>
-              <button type="button" class="btn btn-secondary btn-sm" id="btnFilterOrphans">Ver só essas fotos</button>
-            </div>
-          </div>
-
-          <!-- Checkboxes & Strength Controls -->
-          <div class="edit-panel-block">
-            <div class="panel-block-header">
-              <div>
-                <h2>3. O que adaptar automaticamente</h2>
-                <p class="panel-block-sub">Marque as caixas abaixo e veja a prévia dos ajustes atualizar na hora nas miniaturas.</p>
-              </div>
-              <div class="strength-group" role="group" aria-label="Intensidade da adaptação">
-                <span class="strength-label">Intensidade:</span>
-                <div class="segmented" id="editStrengthGroup">
-                  <button type="button" class="seg-btn" data-strength="soft">Suave</button>
-                  <button type="button" class="seg-btn active" data-strength="balanced">Equilibrado</button>
-                  <button type="button" class="seg-btn" data-strength="strong">Forte</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="checkboxes-grid">
-              <label class="check-card">
-                <input type="checkbox" id="optAdaptExposure" checked />
-                <div>
-                  <strong>Ajustar Exposição</strong>
-                  <small>Compensa fotos mais escuras ou claras usando o RAW linear</small>
-                </div>
-              </label>
-
-              <label class="check-card">
-                <input type="checkbox" id="optAdaptWb" checked />
-                <div>
-                  <strong>Ajustar Balanço de Branco (Temp/Tint)</strong>
-                  <small>Mantém temperatura e tom consistentes quando a luz muda</small>
-                </div>
-              </label>
-
-              <label class="check-card">
-                <input type="checkbox" id="optAdaptTone" checked />
-                <div>
-                  <strong>Ajustar Altas Luzes e Sombras</strong>
-                  <small>Recupera contraluz e protege brancos estourados</small>
-                </div>
-              </label>
-
-              <label class="check-card">
-                <input type="checkbox" id="optSmoothBursts" checked />
-                <div>
-                  <strong>Suavizar sequências/rajadas</strong>
-                  <small>Evita "piscadas" de cor e brilho entre fotos tiradas em sequência</small>
-                </div>
-              </label>
-
-              <label class="check-card">
-                <input type="checkbox" id="optPrioritizeFaces" checked />
-                <div>
-                  <strong>Priorizar rosto e tom de pele</strong>
-                  <small>Usa a luminosidade e cor da pele como referência principal</small>
-                </div>
-              </label>
-
-              <label class="check-card">
-                <input type="checkbox" id="optOverwriteXmp" />
-                <div>
-                  <strong>Sobrescrever fotos que já têm .xmp</strong>
-                  <small>As âncoras nunca são sobrescritas; cria backup antes de gravar</small>
-                </div>
-              </label>
-
-              <label class="check-card">
-                <input type="checkbox" id="optCopyLocalMasks" />
-                <div>
-                  <strong>Copiar máscaras locais da âncora</strong>
-                  <small>Desmarcado por padrão para não colar pincéis em lugares errados</small>
-                </div>
-              </label>
-            </div>
-          </div>
-
-          <!-- Target Photos Toolbar + Grid -->
-          <div class="edit-panel-block">
-            <div class="targets-toolbar">
-              <div class="filter-tabs" id="editTargetFilters">
-                <button type="button" class="filter-tab active" data-efilter="all">Todas <span class="tab-count" id="efCountAll">0</span></button>
-                <button type="button" class="filter-tab" data-efilter="selected">Selecionadas <span class="tab-count" id="efCountSelected">0</span></button>
-                <button type="button" class="filter-tab" data-efilter="orphans">⚠ Atenção <span class="tab-count" id="efCountOrphans">0</span></button>
-                <button type="button" class="filter-tab" data-efilter="has_xmp">Já têm XMP <span class="tab-count" id="efCountXmp">0</span></button>
+            <!-- Right Panel: Ajustes (388px) -->
+            <aside id="editSettingsPanel" aria-label="Painel de ajustes da edição em lote">
+              <div class="edit-settings-head">
+                <span class="az-panel-title">Ajustes</span>
               </div>
 
-              <div class="targets-actions">
-                <button type="button" class="btn btn-ghost btn-sm" id="btnEditSelectAll">Selecionar todas</button>
-                <button type="button" class="btn btn-ghost btn-sm" id="btnEditSelectNone">Desmarcar todas</button>
+              <div class="edit-settings-body">
+                <!-- 5 main switches -->
+                <div class="az-switch-group">
+                  <label class="check-card">
+                    <input type="checkbox" id="optAdaptExposure" checked />
+                    <div>
+                      <strong>Ajustar exposição</strong>
+                      <small>Compensa a luz pelo RAW linear e pelo rosto</small>
+                    </div>
+                  </label>
+
+                  <label class="check-card">
+                    <input type="checkbox" id="optAdaptWb" checked />
+                    <div>
+                      <strong>Balanço de branco</strong>
+                      <small>Temp e matiz consistentes em mireds</small>
+                    </div>
+                  </label>
+
+                  <label class="check-card">
+                    <input type="checkbox" id="optAdaptTone" checked />
+                    <div>
+                      <strong>Altas luzes e sombras</strong>
+                      <small>Recupera contraluz e evita estouro</small>
+                    </div>
+                  </label>
+
+                  <label class="check-card">
+                    <input type="checkbox" id="optSmoothBursts" checked />
+                    <div>
+                      <strong>Suavizar rajadas</strong>
+                      <small>Sem "piscadas" entre fotos em sequência</small>
+                    </div>
+                  </label>
+
+                  <label class="check-card">
+                    <input type="checkbox" id="optPrioritizeFaces" checked />
+                    <div>
+                      <strong>Priorizar rosto e pele</strong>
+                      <small>Mede a exposição pelos rostos</small>
+                    </div>
+                  </label>
+                </div>
+
+                <!-- Strength segmented -->
+                <div class="edit-settings-section">
+                  <span class="edit-settings-label">Intensidade</span>
+                  <div class="segmented" id="editStrengthGroup" role="group" aria-label="Intensidade da adaptação">
+                    <button type="button" class="seg-btn" data-strength="soft">Suave</button>
+                    <button type="button" class="seg-btn active" data-strength="balanced">Normal</button>
+                    <button type="button" class="seg-btn" data-strength="strong">Forte</button>
+                  </div>
+                </div>
+
+                <!-- Target filters -->
+                <div class="edit-settings-section">
+                  <span class="edit-settings-label">Fotos alvo</span>
+                  <div class="filter-tabs" id="editTargetFilters">
+                    <button type="button" class="filter-tab active" data-efilter="all">Todas <span class="tab-count" id="efCountAll">0</span></button>
+                    <button type="button" class="filter-tab" data-efilter="selected">Selecionadas <span class="tab-count" id="efCountSelected">0</span></button>
+                    <button type="button" class="filter-tab" data-efilter="orphans">Sem âncora <span class="tab-count" id="efCountOrphans">0</span></button>
+                    <button type="button" class="filter-tab" data-efilter="has_xmp">Já têm .xmp <span class="tab-count" id="efCountXmp">0</span></button>
+                  </div>
+                </div>
+
+                <!-- 2 advanced switches -->
+                <div class="az-switch-group">
+                  <label class="check-card">
+                    <input type="checkbox" id="optOverwriteXmp" />
+                    <div>
+                      <strong>Sobrescrever .xmp existentes</strong>
+                      <small>As âncoras nunca são sobrescritas; gera backup</small>
+                    </div>
+                  </label>
+
+                  <label class="check-card">
+                    <input type="checkbox" id="optCopyLocalMasks" />
+                    <div>
+                      <strong>Copiar máscaras locais</strong>
+                      <small>Pode não encaixar em outro enquadramento</small>
+                    </div>
+                  </label>
+                </div>
+
+                <span class="edit-backup-note">
+                  As âncoras nunca são sobrescritas. Todo <code>.xmp</code> alterado ganha backup em <code>.afterzero_edit_backup/</code>.
+                </span>
+              </div>
+
+              <div class="edit-settings-footer">
+                <button type="button" class="btn hidden" id="btnEditPanelUndo">Desfazer</button>
                 <button type="button" class="btn btn-primary" id="btnEditApplyMain">
-                  ✨ Aplicar Edição em Lote (<span id="btnEditApplyCount">0</span>)
+                  Aplicar em <span id="btnEditApplyCount">0</span> fotos
                 </button>
               </div>
-            </div>
-
-            <div class="targets-grid" id="editTargetsGrid"></div>
+            </aside>
           </div>
         </div>
       </section>
@@ -538,28 +836,30 @@
       <!-- STEP 4: Completion + Exact Lightroom Instructions -->
       <section class="complete-section hidden" id="editCompletePanel">
         <div class="complete-card edit-complete-card">
-          <div class="complete-icon">✓</div>
-          <h2>Arquivos .xmp gerados com sucesso!</h2>
+          <div class="complete-icon" aria-hidden="true">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m5 12 5 5L20 7" />
+            </svg>
+          </div>
+          <h2>Arquivos .xmp gerados</h2>
           <p id="editCompleteSummary"></p>
 
           <div class="next-steps-box">
-            <div class="next-steps-title">O que fazer AGORA no Lightroom:</div>
+            <div class="next-steps-title">O que fazer agora no Lightroom:</div>
             <ol class="next-steps-list" id="editCompleteChecklist"></ol>
           </div>
 
           <div class="complete-actions">
-            <button type="button" class="btn btn-secondary" id="btnEditCompleteUndo">
-              ↩ Desfazer última edição em lote
+            <button type="button" class="btn" id="btnEditCompleteUndo">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 14 4 9l5-5" />
+                <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+              </svg>
+              <span>Desfazer última edição</span>
             </button>
-            <button type="button" class="btn btn-secondary" id="btnEditCompleteFinder">
-              📁 Abrir Pasta no Finder
-            </button>
-            <button type="button" class="btn btn-primary" id="btnEditCompleteLr">
-              🚀 Abrir Lightroom agora
-            </button>
-            <button type="button" class="btn btn-ghost" id="btnEditNewFolder">
-              Editar outra pasta
-            </button>
+            <button type="button" class="btn" id="btnEditCompleteFinder">Abrir pasta no Finder</button>
+            <button type="button" class="btn btn-primary" id="btnEditCompleteLr">Abrir Lightroom agora</button>
+            <button type="button" class="btn btn-ghost" id="btnEditNewFolder">Editar outra pasta</button>
           </div>
         </div>
       </section>
@@ -572,35 +872,52 @@
       <div class="lightbox-topbar">
         <div class="lightbox-title-wrap">
           <span class="lightbox-filename" id="lbFilename">IMG_0000.CR3</span>
-          <span class="lightbox-group-chip" id="lbGroupChip">Grupo #1</span>
+          <span class="lightbox-group-chip" id="lbGroupChip">Rajada 1</span>
           <span class="lightbox-xmp-chip hidden" id="lbXmpChip">+ XMP</span>
         </div>
 
         <div class="lightbox-tools">
           <div class="zoom-controls">
             <button type="button" class="btn btn-ghost btn-sm" id="lbZoomFit" title="Ajustar à tela (0)">Ajustar</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="lbZoom100" title="Zoom 100% / 2x">200%</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="lbZoom100" title="Zoom 200%">200%</button>
             <button type="button" class="btn btn-ghost btn-sm" id="lbZoom300" title="Zoom 300%">300%</button>
           </div>
-          <button type="button" class="btn btn-ghost btn-sm" id="lbToggleOverlay" title="Mostrar/ocultar rostos e olhos analisados (O)">
-            👁 Rostos/Olhos
+          <button type="button" class="btn btn-sm" id="lbToggleOverlay" title="Mostrar/ocultar rostos e olhos analisados (O)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span>Rostos/Olhos</span>
           </button>
-          <button type="button" class="btn btn-highlight-toggle" id="lbToggleHighlight" title="Alternar Highlight (Espaço)">
-            <span id="lbStarIcon">☆</span> <span id="lbStarLabel">Marcar Highlight (5★)</span>
+          <button type="button" class="btn btn-highlight-toggle" id="lbToggleHighlight" title="Alternar destaque (Espaço)">
+            <span id="lbStarIcon" aria-hidden="true"></span>
+            <span id="lbStarLabel">Marcar destaque</span>
           </button>
-          <button type="button" class="btn-icon-close" id="lbClose" title="Fechar (Esc)">✕</button>
+          <button type="button" class="btn-icon-close" id="lbClose" title="Fechar (Esc)" aria-label="Fechar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
         </div>
       </div>
 
       <div class="lightbox-stage" id="lbStage">
-        <button type="button" class="lb-nav lb-prev" id="lbPrev" title="Foto anterior (←)">‹</button>
+        <button type="button" class="lb-nav lb-prev" id="lbPrev" title="Foto anterior (←)" aria-label="Foto anterior">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
         <div class="lb-canvas-wrap" id="lbCanvasWrap">
           <div class="lb-zoom-surface" id="lbZoomSurface">
             <img id="lbImage" src="" alt="Preview em alta resolução" draggable="false" />
             <svg id="lbOverlaySvg" class="lb-overlay-svg hidden" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
           </div>
         </div>
-        <button type="button" class="lb-nav lb-next" id="lbNext" title="Próxima foto (→)">›</button>
+        <button type="button" class="lb-nav lb-next" id="lbNext" title="Próxima foto (→)" aria-label="Próxima foto">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
         <div class="lb-zoom-hint" id="lbZoomHint">Clique na foto para dar zoom na nitidez · Arraste para mover</div>
       </div>
 
@@ -613,16 +930,20 @@
   </div>
 
   <!-- Move Confirmation Modal -->
-  <div class="modal-backdrop hidden" id="moveConfirmModal" role="dialog" aria-modal="true" aria-label="Confirmar movimentação de Highlights">
+  <div class="modal-backdrop hidden" id="moveConfirmModal" role="dialog" aria-modal="true" aria-label="Confirmar movimentação de destaques">
     <div class="dialog-card">
       <div class="dialog-header">
-        <h3>Confirmar movimentação de Highlights</h3>
-        <button type="button" class="btn-icon-close" id="closeMoveModal">✕</button>
+        <h3>Confirmar movimentação</h3>
+        <button type="button" class="btn-icon-close" id="closeMoveModal" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
       </div>
       <div class="dialog-body" id="moveModalBody"></div>
       <div class="dialog-footer">
-        <button type="button" class="btn btn-secondary" id="cancelMoveModal">Cancelar</button>
-        <button type="button" class="btn btn-primary" id="confirmMoveModal">Confirmar e Mover</button>
+        <button type="button" class="btn" id="cancelMoveModal">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="confirmMoveModal">Confirmar e mover</button>
       </div>
     </div>
   </div>
@@ -631,33 +952,41 @@
   <div class="modal-backdrop hidden" id="undoConfirmModal" role="dialog" aria-modal="true" aria-label="Confirmar desfazer movimentação">
     <div class="dialog-card">
       <div class="dialog-header">
-        <h3>Desfazer última movimentação</h3>
-        <button type="button" class="btn-icon-close" id="closeUndoModal">✕</button>
+        <h3>Desfazer movimentação</h3>
+        <button type="button" class="btn-icon-close" id="closeUndoModal" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
       </div>
       <div class="dialog-body" id="undoModalBody"></div>
       <div class="dialog-footer">
-        <button type="button" class="btn btn-secondary" id="cancelUndoModal">Cancelar</button>
+        <button type="button" class="btn" id="cancelUndoModal">Cancelar</button>
         <button type="button" class="btn btn-primary" id="confirmUndoModal">Restaurar arquivos</button>
       </div>
     </div>
   </div>
 
-  <!-- ADHD Quick Guide Modal ("Cola TDAH") -->
+  <!-- Quick Guide Modal -->
   <div class="modal-backdrop hidden" id="quickGuideModal" role="dialog" aria-modal="true" aria-label="Guia Rápido afterZERO">
     <div class="dialog-card guide-dialog">
       <div class="dialog-header">
-        <h3>📖 Guia Rápido — Cola TDAH (Passo a Passo)</h3>
-        <button type="button" class="btn-icon-close" id="closeQuickGuide">✕</button>
+        <h3>Guia rápido</h3>
+        <button type="button" class="btn-icon-close" id="closeQuickGuide" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
       </div>
       <div class="dialog-body">
         <p class="guide-intro">
-          Marque cada etapa conforme for fazendo. O progresso fica salvo mesmo se você fechar a janela!
+          Marque cada etapa conforme for fazendo. O progresso fica salvo mesmo se você fechar a janela.
         </p>
 
         <div class="guide-checklist" id="guideChecklist">
           <label class="guide-check-item">
             <input type="checkbox" data-guide-step="1" />
-            <span><strong>1. Triagem:</strong> Na aba <em>1. Triagem</em>, escolha a pasta dos RAWs, revise as estrelas e clique em <strong>Mover Highlights</strong>.</span>
+            <span><strong>1. Triagem:</strong> Na aba <em>1 Triagem</em>, escolha a pasta dos RAWs, revise as estrelas e clique em <strong>Mover destaques</strong>.</span>
           </label>
           <label class="guide-check-item">
             <input type="checkbox" data-guide-step="2" />
@@ -665,7 +994,7 @@
           </label>
           <label class="guide-check-item">
             <input type="checkbox" data-guide-step="3" />
-            <span><strong>3. Editar 2 a 5 Âncoras:</strong> Edite 1 foto de cada clima de luz (ex: externo, sombra, salão c/ flash).</span>
+            <span><strong>3. Editar 2 a 5 âncoras:</strong> Edite 1 foto de cada clima de luz (ex.: externo, sombra, salão com flash).</span>
           </label>
           <label class="guide-check-item">
             <input type="checkbox" data-guide-step="4" />
@@ -673,22 +1002,22 @@
           </label>
           <label class="guide-check-item">
             <input type="checkbox" data-guide-step="5" />
-            <span><strong>5. Edição em Lote:</strong> Volte aqui na aba <em>2. Edição em Lote</em>, escaneie <code>/highlights</code>, confira e clique em <strong>Aplicar Edição em Lote</strong>.</span>
+            <span><strong>5. Edição em lote:</strong> Volte aqui na aba <em>2 Edição em lote</em>, escaneie <code>/highlights</code>, confira e clique em <strong>Aplicar</strong>.</span>
           </label>
           <label class="guide-check-item">
             <input type="checkbox" data-guide-step="6" />
-            <span><strong>6. Puxar pro Lightroom:</strong> No Classic: <kbd>Cmd</kbd>+<kbd>A</kbd> → <em>Metadados → Ler metadados de arquivos</em>. No Normal (Local): já aparece editado!</span>
+            <span><strong>6. Puxar pro Lightroom:</strong> No Classic: <kbd>Cmd</kbd>+<kbd>A</kbd> → <em>Metadados → Ler metadados de arquivos</em>. No Normal (Local): já aparece editado.</span>
           </label>
         </div>
 
         <div class="summary-box guide-diff-box">
-          <div><strong>⚠️ Se usar Lightroom Normal na Nuvem:</strong> sempre faça os passos 2 a 5 na aba <strong>Local</strong> primeiro, e só mande copiar/subir pra Nuvem depois do passo 5!</div>
-          <div><strong>🛡️ Segurança total:</strong> suas fotos-âncora nunca são sobrescritas, e qualquer lote tem botão <strong>Desfazer edição</strong>.</div>
+          <div><strong>Atenção no Lightroom Normal na Nuvem:</strong> sempre faça os passos 2 a 5 na aba <strong>Local</strong> primeiro, e só mande copiar para a Nuvem depois do passo 5.</div>
+          <div><strong>Segurança total:</strong> suas fotos-âncora nunca são sobrescritas, e qualquer lote tem botão <strong>Desfazer</strong>.</div>
         </div>
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn btn-ghost btn-sm" id="btnResetGuideChecklist">Zerar checklist</button>
-        <button type="button" class="btn btn-primary" id="btnCloseQuickGuideFooter">Entendi, bora!</button>
+        <button type="button" class="btn btn-primary" id="btnCloseQuickGuideFooter">Entendi</button>
       </div>
     </div>
   </div>
@@ -696,6 +1025,8 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
+  <script src="/static/skin/native.js"></script>
+  <script src="/static/skin/skin.js"></script>
   <script src="/static/app.js"></script>
   <script src="/static/batch_edit.js"></script>
 </body>

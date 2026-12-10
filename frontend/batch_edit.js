@@ -272,7 +272,7 @@
       `;
     } else {
       els.editReminderBox.innerHTML = `
-        <strong>⚠️ Atenção para Lightroom Normal na Nuvem:</strong>
+        <strong>Atenção para Lightroom Normal na Nuvem:</strong>
         <ol>
           <li><strong>NÃO importe para a Nuvem ainda!</strong> Primeiro abra a pasta na aba <strong>Local</strong> do Lightroom.</li>
           <li>Edite <strong>2 a 5 fotos-âncora</strong> lá na aba Local e rode o afterZERO aqui.</li>
@@ -353,7 +353,7 @@
       btn.type = "button";
       btn.className = "drive-chip";
       btn.title = p;
-      btn.textContent = `🕘 ${label}`;
+      btn.textContent = label;
       btn.addEventListener("click", () => {
         els.editRootDirInput.value = p;
         checkEditUndoStatus(p);
@@ -372,8 +372,7 @@
         btn.type = "button";
         btn.className = `drive-chip ${d.kind === "external" ? "external" : ""}`;
         btn.title = d.path;
-        const icon = d.kind === "external" ? "💾" : d.kind === "internal" ? "🖥" : "📂";
-        btn.textContent = `${icon} ${d.name}`;
+        btn.textContent = d.name;
         btn.addEventListener("click", async () => {
           // If it's a drive or shortcut, open native picker or fill path directly
           els.editRootDirInput.value = d.path;
@@ -1108,17 +1107,10 @@
     els.btnEditCompleteUndo.addEventListener("click", undoBatchEdit);
   }
 
-  function registerServiceWorker() {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-    }
-  }
-
   async function init() {
     renderLrReminder();
     initQuickGuide();
     bindEvents();
-    registerServiceWorker();
 
     // Resume existing edit session if page was reloaded
     try {

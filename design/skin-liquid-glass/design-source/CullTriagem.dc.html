@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>afterZERO Cull — Triagem</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+button{font-family:inherit;cursor:pointer;color:inherit}
+.glass{position:relative;background:var(--g);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:1px solid var(--gb);box-shadow:inset 0 1px 0 var(--hl),inset 0 -1px 1px rgba(0,0,0,.05),0 24px 60px var(--sh),0 2px 6px var(--sh)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(165deg,var(--sheen),rgba(255,255,255,0) 42%);pointer-events:none}
+.pill{position:relative;height:44px;border-radius:22px;border:1px solid var(--gb);background:var(--p);color:var(--tx);box-shadow:inset 0 1px 0 var(--hl),0 4px 14px var(--sh);font-size:14px;font-weight:600;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.pill.on{background:var(--on);color:var(--onTx);box-shadow:inset 0 1px 0 var(--hl),0 8px 22px var(--sh),0 1px 2px var(--sh)}
+.pill.ghost{background:transparent;border-color:transparent;box-shadow:none}
+.prim{height:46px;padding:0 24px;border-radius:23px;border:1px solid var(--gb);background:linear-gradient(180deg,var(--pHi) 0%,var(--on) 55%,var(--pLo) 100%);color:var(--onTx);font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -2px 4px rgba(0,0,0,.15),0 10px 26px var(--glow)}
+.pearl{background:radial-gradient(circle at 34% 28%,#FFFFFF 0%,#F2F1F6 40%,#C9C7D3 100%);box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 -2px 3px rgba(0,0,0,.12),0 0 0 1px rgba(255,255,255,.7)}
+.chip{position:absolute;height:24px;padding:0 8px;border-radius:12px;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#FFFFFF;background:rgba(10,10,10,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.35)}
+.sc::-webkit-scrollbar{width:6px}.sc::-webkit-scrollbar-thumb{background:rgba(128,128,128,.35);border-radius:3px}
+</style>
+</helmet>
+<div style="{{rootStyle}}">
+  <!-- ambient light from the focused photo -->
+  <div aria-hidden="true" style="position: absolute; inset: -12%; background: {{focus.bg}}; filter: blur(90px) grayscale(1) contrast(1.1)"></div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: var(--ov)"></div>
+
+  <div style="position: relative; height: 100%; display: flex; flex-direction: column">
+    <!-- TOP BAR -->
+    <header style="height: 76px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 22px">
+      <div style="display: flex; align-items: center; gap: 16px">
+        <div style="display: flex; align-items: baseline; gap: 2px">
+          <span style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 32px; line-height: 1">after</span>
+          <span style="font-weight: 700; font-size: 19px; letter-spacing: 0.1em">ZERO</span>
+          <span style="margin-left: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: var(--mu)">CULL</span>
+        </div>
+        <button class="pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          Casamento Ana &amp; Léo
+          <span style="color: var(--mu); font-weight: 500">· 1.284 RAW</span>
+        </button>
+      </div>
+
+      <nav aria-label="Etapas" class="glass" style="display: flex; gap: 4px; padding: 5px; border-radius: 28px">
+        <a href="CullTriagem.dc.html" class="pill on" style="padding: 0 22px; text-decoration: none"><span style="font-size: 12px; opacity: 0.6">1</span>Triagem</a>
+        <a href="CullLote.dc.html" class="pill ghost" style="padding: 0 22px; text-decoration: none"><span style="font-size: 12px; opacity: 0.6">2</span>Edição em lote</a>
+      </nav>
+
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span class="glass" style="height: 44px; padding: 0 16px; border-radius: 22px; display: flex; align-items: center; gap: 6px; font-size: 14px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>
+          <strong style="font-variant-numeric: tabular-nums">{{hlCount}}</strong><span style="color: var(--mu)">de 1.284</span>
+        </span>
+        <button class="pill" aria-label="Desfazer última movimentação" style="width: 44px; padding: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button class="prim">
+          Mover {{hlCount}} destaques
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- BODY -->
+    <div style="flex: 1; min-height: 0; display: flex; gap: 16px; padding: 0 18px 18px">
+      <main style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <!-- REVIEW TOOLBAR -->
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+          <div class="glass" role="tablist" style="display: flex; gap: 4px; padding: 5px; border-radius: 28px">
+            <sc-for list="{{tabs}}" as="tb" hint-placeholder-count="4">
+              <button role="tab" onClick="{{tb.pick}}" class="{{tb.cls}}" style="padding: 0 16px">{{tb.label}}<span style="font-size: 12px; font-weight: 500; opacity: 0.65; font-variant-numeric: tabular-nums">{{tb.n}}</span></button>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <div class="glass" style="display: flex; gap: 4px; padding: 5px; border-radius: 28px">
+              <button class="pill on" style="padding: 0 16px">Rajadas</button>
+              <button class="pill ghost" style="padding: 0 16px">Grade</button>
+            </div>
+            <div class="glass" style="height: 54px; border-radius: 27px; padding: 0 18px; display: flex; align-items: center; gap: 12px">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+              <div style="position: relative; width: 84px; height: 22px">
+                <div style="position: absolute; left: 0; right: 0; top: 8px; height: 6px; border-radius: 3px; background: var(--track); box-shadow: inset 0 1px 2px rgba(0,0,0,0.22)"></div>
+                <div style="position: absolute; left: 0; width: 45%; top: 8px; height: 6px; border-radius: 3px; background: var(--fill)"></div>
+                <div class="pearl" style="position: absolute; top: 0; left: 45%; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%"></div>
+              </div>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
+            </div>
+            <button class="pill" aria-label="Restaurar pré-seleção automática" style="height: 54px; width: 54px; padding: 0; border-radius: 27px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+          </div>
+        </div>
+
+        <!-- GALLERY: BURST GROUPS -->
+        <div class="sc" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 2px 4px 4px 2px">
+          <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+            <section class="glass" style="border-radius: 28px; padding: 16px 18px 18px; flex-shrink: 0">
+              <div style="position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px">
+                <div style="display: flex; align-items: baseline; gap: 12px">
+                  <span style="font-family: 'Instrument Serif', serif; font-size: 26px; line-height: 1">{{g.title}}</span>
+                  <span style="font-size: 13px; color: var(--mu)">{{g.meta}}</span>
+                </div>
+                <div style="display: flex; gap: 6px">
+                  <button class="pill" style="height: 38px; font-size: 13px; padding: 0 14px">Manter só a melhor</button>
+                  <button class="pill ghost" aria-label="Recolher grupo" style="height: 38px; width: 38px; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+                </div>
+              </div>
+              <div style="position: relative; display: flex; gap: 12px; flex-wrap: wrap">
+                <sc-for list="{{g.photos}}" as="p" hint-placeholder-count="6">
+                  <button aria-label="{{p.name}}" onClick="{{p.pick}}" style="position: relative; width: 148px; height: 99px; padding: 0; border-radius: 16px; overflow: hidden; background: {{p.bg}}; border: {{p.ring}}; box-shadow: {{p.shadow}}; opacity: {{p.op}}; transform: {{p.lift}}; transition: transform .2s ease">
+                    <svg viewBox="0 0 156 104" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%">
+                      <circle cx="{{p.sx}}" cy="34" r="11" fill="{{p.sun}}" opacity="0.9"/>
+                      <path d="M0 80 C40 68 84 76 156 66 L156 104 L0 104Z" fill="{{p.hill}}"/>
+                      <g fill="{{p.fig}}" transform="{{p.tr}}"><circle cx="64" cy="54" r="6"/><rect x="58" y="61" width="12" height="30" rx="5"/><circle cx="84" cy="52" r="6"/><rect x="78" y="59" width="12" height="32" rx="5"/></g>
+                    </svg>
+                    <sc-if value="{{p.hl}}" hint-placeholder-val="{{false}}">
+                      <span class="pearl" style="position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #0A0A0A"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg></span>
+                    </sc-if>
+                    <sc-if value="{{p.best}}" hint-placeholder-val="{{false}}">
+                      <span class="chip" style="top: 8px; left: 8px">MELHOR</span>
+                    </sc-if>
+                    <sc-if value="{{p.eye}}" hint-placeholder-val="{{false}}">
+                      <span class="chip" style="bottom: 8px; left: 8px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12c3 4 15 4 18 0"/><path d="M7 15l-1.5 2M12 16v2.5M17 15l1.5 2"/></svg>Olho</span>
+                    </sc-if>
+                    <span class="chip" style="bottom: 8px; right: 8px; font-variant-numeric: tabular-nums">{{p.sharp}}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </section>
+          </sc-for>
+        </div>
+      </main>
+
+      <!-- INSPECTOR -->
+      <aside class="glass" style="width: 388px; flex-shrink: 0; border-radius: 32px; display: flex; flex-direction: column; min-height: 0; overflow: hidden">
+        <div style="position: relative; padding: 20px 22px 14px; display: flex; align-items: baseline; justify-content: space-between">
+          <span style="font-family: 'Instrument Serif', serif; font-size: 34px; line-height: 1">Inspecionar</span>
+          <span style="font-size: 13px; color: var(--mu)">{{focus.pos}}</span>
+        </div>
+        <div class="sc" style="position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 0 22px 12px; display: flex; flex-direction: column; gap: 14px">
+          <div style="position: relative; width: 100%; aspect-ratio: 3 / 2; border-radius: 10px; overflow: hidden; background: {{focus.bg}}; box-shadow: 0 24px 50px rgba(0,0,0,0.35), 0 0 0 1px rgba(255,255,255,0.25)">
+            <svg viewBox="0 0 156 104" preserveAspectRatio="none" role="img" aria-label="Pré-visualização da foto em foco" style="position: absolute; inset: 0; width: 100%; height: 100%">
+              <circle cx="{{focus.sx}}" cy="34" r="11" fill="{{focus.sun}}" opacity="0.9"/>
+              <path d="M0 80 C40 68 84 76 156 66 L156 104 L0 104Z" fill="{{focus.hill}}"/>
+              <g fill="{{focus.fig}}" transform="{{focus.tr}}"><circle cx="64" cy="54" r="6"/><rect x="58" y="61" width="12" height="30" rx="5"/><circle cx="84" cy="52" r="6"/><rect x="78" y="59" width="12" height="32" rx="5"/></g>
+            </svg>
+            <span class="chip" style="top: 12px; left: 12px; height: 28px; padding: 0 10px; font-size: 12px">{{focus.name}}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--mu); font-variant-numeric: tabular-nums">
+            <span>ISO 800</span><span>85 mm</span><span>ƒ/1.8</span><span>1/500 s</span><span>{{focus.time}}</span>
+          </div>
+
+          <div style="border-radius: 22px; background: var(--inset); box-shadow: inset 0 0 0 1px var(--gb); padding: 6px 16px">
+            <sc-for list="{{analysis}}" as="a" hint-placeholder-count="4">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 50px; border-bottom: {{a.sep}}">
+                <span style="font-size: 14px">{{a.label}}</span>
+                <span style="display: flex; align-items: center; gap: 10px">
+                  <sc-if value="{{a.bar}}" hint-placeholder-val="{{false}}">
+                    <span style="position: relative; width: 90px; height: 6px; border-radius: 3px; background: var(--track); box-shadow: inset 0 1px 2px rgba(0,0,0,0.2)"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{a.pct}}%; border-radius: 3px; background: var(--fill); box-shadow: 0 0 10px var(--glow)"></span></span>
+                  </sc-if>
+                  <span style="font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: {{a.color}}">{{a.value}}</span>
+                </span>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <button onClick="{{toggleHl}}" class="{{hlBtnCls}}" style="height: 56px; border-radius: 28px; flex-direction: column; gap: 0; line-height: 1.2">{{hlBtnLabel}}<span style="font-size: 11px; font-weight: 500; opacity: 0.6">Espaço</span></button>
+            <button onClick="{{toggleRej}}" class="pill" style="height: 56px; border-radius: 28px; flex-direction: column; gap: 0; line-height: 1.2">{{rejBtnLabel}}<span style="font-size: 11px; font-weight: 500; opacity: 0.6">X</span></button>
+            <button class="pill" style="height: 48px; border-radius: 24px">Zoom 100% <span style="font-size: 11px; font-weight: 500; opacity: 0.6">Enter</span></button>
+            <button class="pill" style="height: 48px; border-radius: 24px">Comparar <span style="font-size: 11px; font-weight: 500; opacity: 0.6">C</span></button>
+          </div>
+        </div>
+        <div style="position: relative; flex-shrink: 0; padding: 14px 22px 20px; display: flex; gap: 8px; border-top: 1px solid var(--gb)">
+          <button class="pill" aria-label="Rajada anterior" style="width: 50px; height: 50px; padding: 0; border-radius: 25px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+          <button class="pill on" style="flex: 1; height: 50px; border-radius: 25px">Próxima rajada <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Branco","Preto"],"default":"Branco"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { tab: 0, focus: 'g1-2', hl: { 'g1-2': 1, 'g2-1': 1, 'g2-4': 1, 'g3-3': 1, 'g4-2': 1 }, rej: { 'g1-4': 1, 'g3-5': 1 } };
+  }
+  renderVals() {
+    const dark = (this.props.theme ?? 'Branco') === 'Preto';
+    const v = dark ? {
+      g: 'rgba(18,18,18,0.55)', gb: 'rgba(255,255,255,0.14)', hl: 'rgba(255,255,255,0.20)', sheen: 'rgba(255,255,255,0.08)',
+      p: 'rgba(255,255,255,0.06)', on: '#FFFFFF', onTx: '#0A0A0A', inset: 'rgba(255,255,255,0.04)', sh: 'rgba(0,0,0,0.6)',
+      tx: '#FAFAFA', mu: '#A6A6A6', ov: 'rgba(0,0,0,0.72)', track: 'rgba(255,255,255,0.16)', fill: '#FFFFFF',
+      pHi: '#FFFFFF', pLo: '#CFCFCF', glow: 'rgba(255,255,255,0.30)'
+    } : {
+      g: 'rgba(255,255,255,0.58)', gb: 'rgba(255,255,255,0.95)', hl: '#FFFFFF', sheen: 'rgba(255,255,255,0.6)',
+      p: 'rgba(255,255,255,0.55)', on: '#0A0A0A', onTx: '#FFFFFF', inset: 'rgba(0,0,0,0.035)', sh: 'rgba(0,0,0,0.10)',
+      tx: '#0A0A0A', mu: '#555555', ov: 'rgba(244,244,244,0.62)', track: 'rgba(0,0,0,0.12)', fill: '#0A0A0A',
+      pHi: '#3C3C3C', pLo: '#000000', glow: 'rgba(0,0,0,0.22)'
+    };
+    const rootStyle = 'position: relative; width: 100%; height: 900px; overflow: hidden; font-family: Geist, Inter, -apple-system, sans-serif; font-size: 14px; color: var(--tx); background: ' +
+      (dark ? '#050505' : '#EDEDED') + '; ' + Object.keys(v).map(k => '--' + k + ': ' + v[k]).join('; ');
+
+    const scenes = {
+      golden: { bg: 'linear-gradient(180deg,#3B4A84 0%,#D0767A 45%,#F6AE6E 75%,#FADBA4 100%)', sun: '#FFF0CF', hill: '#4A2F45', fig: '#21171F' },
+      day:    { bg: 'linear-gradient(180deg,#7FB2E5 0%,#BFD9EE 60%,#E9EEDD 100%)', sun: '#FFFFFF', hill: '#6E8F5A', fig: '#2E3A2A' },
+      church: { bg: 'linear-gradient(180deg,#3A2A22 0%,#8A5A3C 55%,#D9A66E 100%)', sun: '#FFD9A0', hill: '#2A1D17', fig: '#140E0B' },
+      party:  { bg: 'linear-gradient(180deg,#120F1E 0%,#2E2550 55%,#6B4A8A 100%)', sun: '#E7D9FF', hill: '#1A1426', fig: '#050308' }
+    };
+    const defs = [
+      { id: 'g1', title: 'Rajada 14', meta: '6 fotos · 16:42:08 · pôr do sol', scene: 'golden', sharp: [88, 94, 91, 62, 85, 79], eye: [0, 0, 0, 1, 0, 0], best: 1 },
+      { id: 'g2', title: 'Rajada 15', meta: '5 fotos · 16:44:31 · pôr do sol', scene: 'golden', sharp: [92, 81, 77, 90, 58], eye: [0, 1, 0, 0, 0], best: 0 },
+      { id: 'g3', title: 'Rajada 9', meta: '6 fotos · 15:10:12 · cerimônia', scene: 'church', sharp: [71, 84, 89, 93, 66, 74], eye: [0, 0, 1, 0, 0, 0], best: 3 },
+      { id: 'g4', title: 'Rajada 22', meta: '4 fotos · 21:02:47 · pista', scene: 'party', sharp: [69, 87, 81, 52], eye: [0, 0, 0, 1], best: 1 }
+    ];
+    const S = this.state;
+    const all = {};
+    const groups = defs.map(g => {
+      const sc = scenes[g.scene];
+      const photos = g.sharp.map((sh, i) => {
+        const id = g.id + '-' + i;
+        const hl = !!S.hl[id], rej = !!S.rej[id], foc = S.focus === id;
+        const ph = { id, name: 'IMG_' + (2200 + g.sharp.length * 7 + i + parseInt(g.id.slice(1)) * 31) + '.CR3', bg: sc.bg, sun: sc.sun, hill: sc.hill, fig: sc.fig,
+          sx: 104 + i * 6, tr: 'translate(' + (i * 3 - 6) + ' 0)', sharp: sh, eye: !!g.eye[i], best: g.best === i, hl, group: g, idx: i,
+          ring: foc ? '3px solid var(--on)' : (hl ? '2px solid rgba(255,255,255,0.95)' : '1px solid rgba(255,255,255,0.4)'),
+          shadow: foc ? '0 18px 34px rgba(0,0,0,0.4), 0 0 0 5px var(--glow)' : '0 8px 18px rgba(0,0,0,0.22)',
+          lift: foc ? 'translateY(-4px) scale(1.03)' : 'none',
+          op: rej ? 0.35 : 1, rej,
+          pick: () => this.setState({ focus: id }) };
+        all[id] = ph;
+        return ph;
+      });
+      return { title: g.title, meta: g.meta, photos };
+    });
+    const hlCount = 210 + Object.keys(S.hl).length - 1;
+    const tabsDef = [['Todas', '1.284'], ['Destaques', String(hlCount)], ['Rejeitadas', '96'], ['Olho fechado', '41']];
+    const tabs = tabsDef.map((t, i) => ({ label: t[0], n: t[1], cls: S.tab === i ? 'pill on' : 'pill ghost', pick: () => this.setState({ tab: i }) }));
+    const f = all[S.focus] || all['g1-2'];
+    const focus = { ...f, pos: (f.idx + 1) + ' de ' + f.group.sharp.length + ' · ' + f.group.title, time: f.group.meta.split(' · ')[1] };
+    const good = v.tx, warn = dark ? '#FF8A8A' : '#C62828';
+    const analysis = [
+      { label: 'Nitidez', value: String(f.sharp), pct: f.sharp, bar: true, color: f.sharp < 65 ? warn : good },
+      { label: 'Olhos', value: f.eye ? 'Fechado em 1 rosto' : '2 rostos · abertos', bar: false, color: f.eye ? warn : good },
+      { label: 'Exposição', value: 'OK · −0,3 EV', bar: false, color: good },
+      { label: 'Na rajada', value: f.best ? 'Melhor de ' + f.group.sharp.length : (f.idx + 1) + 'ª de ' + f.group.sharp.length, bar: false, color: good }
+    ].map((a, i, arr) => ({ ...a, sep: i < arr.length - 1 ? '1px solid var(--gb)' : 'none' }));
+    const isHl = !!S.hl[f.id], isRej = !!S.rej[f.id];
+    const toggleHl = () => { const hl = { ...S.hl }; if (hl[f.id]) delete hl[f.id]; else hl[f.id] = 1; const rej = { ...S.rej }; delete rej[f.id]; this.setState({ hl, rej }); };
+    const toggleRej = () => { const rej = { ...S.rej }; if (rej[f.id]) delete rej[f.id]; else rej[f.id] = 1; const hl = { ...S.hl }; delete hl[f.id]; this.setState({ hl, rej }); };
+    return { rootStyle, groups, tabs, hlCount, focus, analysis, toggleHl, toggleRej,
+      hlBtnCls: isHl ? 'pill on' : 'pill', hlBtnLabel: isHl ? '★ Destacada' : '☆ Destacar',
+      rejBtnLabel: isRej ? 'Rejeitada' : 'Rejeitar' };
+  }
+}
+</script>
+</body>
+</html>

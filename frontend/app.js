@@ -178,6 +178,9 @@
     if (state.filter === "rejected") {
       return state.photos.filter((p) => p.is_rejected);
     }
+    if (state.filter === "eyes_closed") {
+      return state.photos.filter((p) => p.eyes_closed || (p.badges || []).includes("Olho fechado"));
+    }
     return state.photos;
   }
 
@@ -203,6 +206,12 @@
     els.tabCountAll.textContent = String(total);
     els.tabCountHighlights.textContent = String(highlights);
     els.tabCountRejected.textContent = String(rejected);
+    const eyesTab = $("tabCountEyesClosed");
+    if (eyesTab) {
+      eyesTab.textContent = String(
+        state.photos.filter((p) => p.eyes_closed || (p.badges || []).includes("Olho fechado")).length
+      );
+    }
 
     els.btnMoveHighlights.disabled = highlights === 0 || state.moveCompleted || total === 0;
 
@@ -300,6 +309,7 @@
       els.progressCount.textContent = "0 / 0";
       els.progressPercent.textContent = "0%";
       els.progressElapsed.textContent = "0.0s";
+      setProgressRing(0);
 
       await api("/api/scan", {
         method: "POST",
@@ -313,6 +323,14 @@
     }
   }
 
+  function setProgressRing(percent) {
+    const ring = $("progressRingFill");
+    if (!ring) return;
+    const C = 2 * Math.PI * 118;
+    const p = Math.max(0, Math.min(100, percent));
+    ring.setAttribute("stroke-dasharray", `${((C * p) / 100).toFixed(1)} ${C.toFixed(1)}`);
+  }
+
   function startProgressPolling() {
     stopProgressPolling();
     state.pollTimer = setInterval(async () => {
@@ -322,6 +340,7 @@
         els.progressBarFill.style.width = `${prog.percent || 0}%`;
         els.progressCount.textContent = `${prog.current || 0} / ${prog.total || 0}`;
         els.progressPercent.textContent = `${Math.round(prog.percent || 0)}%`;
+        setProgressRing(prog.percent || 0);
         els.progressElapsed.textContent = `${(prog.elapsed_seconds || 0).toFixed(1)}s`;
 
         if (prog.status === "completed") {
@@ -383,6 +402,29 @@
 
   /* ==================== Gallery Rendering ==================== */
 
+  function bestIdOfGroup(groupId) {
+    let best = null;
+    for (const p of state.photos) {
+      if (p.group_id !== groupId || p.is_rejected || p.extraction_error) continue;
+      if (!best || (p.sharpness_score || 0) > (best.sharpness_score || 0)) best = p;
+    }
+    return best ? best.id : null;
+  }
+
+  async function keepOnlyBest(groupId) {
+    const bestId = bestIdOfGroup(groupId);
+    if (!bestId) {
+      toast("Nenhuma foto elegível nesta rajada.", "error");
+      return;
+    }
+    const members = state.photos.filter((p) => p.group_id === groupId);
+    for (const p of members) {
+      const want = p.id === bestId;
+      if (p.is_highlight !== want) await setHighlight(p.id, want);
+    }
+    setFocusedPhoto(bestId, false);
+  }
+
   function createPhotoCard(photo) {
     const card = document.createElement("article");
     card.className = "photo-card";
@@ -410,6 +452,10 @@
       ? `<img src="${photo.thumb_url}" alt="${escapeHtml(photo.filename)}" loading="lazy" decoding="async" />`
       : `<div class="card-error-placeholder">${escapeHtml(photo.extraction_error || "Sem preview")}</div>`;
 
+    const bestBadge = photo.id === bestIdOfGroup(photo.group_id) && photo.group_size > 1
+      ? `<span class="diag-badge ok best-badge">MELHOR</span>`
+      : "";
+
     const groupBadge = state.viewMode === "grid" && photo.group_size > 1
       ? `<span class="mini-pill">G${photo.group_id} · ${photo.group_index + 1}/${photo.group_size}</span>`
       : "";
@@ -421,7 +467,7 @@
         <button type="button" class="star-toggle-btn" title="${escapeHtml(starTitle)}" aria-label="${escapeHtml(starTitle)}">
           ${starText}
         </button>
-        <div class="card-badges">${badgesHtml}</div>
+        <div class="card-badges">${bestBadge}${badgesHtml}</div>
       </div>
       <div class="card-footer">
         <span class="card-filename" title="${escapeHtml(photo.filename)}">${escapeHtml(photo.filename)}</span>
@@ -444,6 +490,9 @@
     // Card click opens lightbox zoom
     card.addEventListener("click", () => {
       setFocusedPhoto(photo.id, false);
+    });
+    card.addEventListener("dblclick", () => {
+      setFocusedPhoto(photo.id, false);
       openLightbox(photo.id);
     });
 
@@ -465,6 +514,7 @@
       state.focusedPhotoId = filtered[0].id;
     }
 
+    updateInspector();
     if (state.viewMode === "grid") {
       const grid = document.createElement("div");
       grid.className = "photo-grid";
@@ -496,10 +546,15 @@
             <span class="group-label">Grupo #${groupId}</span>
             <span class="group-meta">${fullGroupSize === 1 ? "Foto única" : `Rajada de ${fullGroupSize} fotos`}${tsText ? ` · ${tsText}` : ""}</span>
           </div>
-          <span class="group-highlight-status ${hlInGroup === 0 ? "none" : ""}">
-            ${hlInGroup > 0 ? `★ ${hlInGroup} Highlight${hlInGroup > 1 ? "s" : ""}` : "Nenhuma Highlight no grupo"}
-          </span>
+          <div class="group-header-actions">
+            ${fullGroupSize > 1 ? `<button type="button" class="btn btn-sm btn-keep-best">Manter só a melhor</button>` : ""}
+            <span class="group-highlight-status ${hlInGroup === 0 ? "none" : ""}">
+              ${hlInGroup > 0 ? `${hlInGroup} Highlight${hlInGroup > 1 ? "s" : ""}` : "Nenhuma Highlight no grupo"}
+            </span>
+          </div>
         `;
+        const keepBtn = header.querySelector(".btn-keep-best");
+        if (keepBtn) keepBtn.addEventListener("click", () => keepOnlyBest(groupId));
 
         const grid = document.createElement("div");
         grid.className = "photo-grid";
@@ -512,8 +567,68 @@
     }
   }
 
+  function updateInspector() {
+    const panel = $("inspector");
+    if (!panel) return;
+    const photo = state.photoById.get(state.focusedPhotoId);
+    if (!photo) return;
+    const filtered = getFilteredPhotos();
+    const idx = filtered.findIndex((p) => p.id === photo.id);
+    $("inspectorPos").textContent = `${idx + 1} de ${filtered.length}` +
+      (photo.group_size > 1 ? ` · Rajada ${photo.group_id}` : "");
+    const img = $("inspectorImg");
+    const src = photo.preview_url || photo.thumb_url || "";
+    if (img.getAttribute("src") !== src) img.src = src;
+    $("inspectorFilename").textContent = photo.filename;
+
+    const e = photo.exif || {};
+    const parts = [
+      e.iso ? `ISO ${e.iso}` : null,
+      e.focal_length ? `${Math.round(e.focal_length)} mm` : null,
+      e.f_number ? `ƒ/${e.f_number}` : null,
+      e.exposure_time ? `${e.exposure_time} s` : null,
+      formatTimeShort(e.timestamp_iso) || null,
+    ].filter(Boolean);
+    $("inspectorExif").innerHTML = parts.length
+      ? parts.map((t) => `<span>${escapeHtml(t)}</span>`).join("")
+      : "<span>Sem EXIF</span>";
+
+    const sharp = Math.round(photo.sharpness_score || 0);
+    $("inspectorSharpVal").textContent = photo.sharpness_score ? String(sharp) : "—";
+    $("inspectorSharpBar").style.width = `${Math.max(0, Math.min(100, (sharp / 300) * 100))}%`;
+    const eyesRow = $("inspectorRowEyes");
+    let eyes;
+    if (photo.faces_total === 0) eyes = "Sem rostos";
+    else if (photo.eyes_closed) eyes = "Olho fechado";
+    else eyes = `${photo.faces_total} ${photo.faces_total > 1 ? "rostos" : "rosto"} · abertos`;
+    $("inspectorEyesVal").textContent = eyes;
+    eyesRow.classList.toggle("warn", !!photo.eyes_closed);
+    $("inspectorExposureVal").textContent = e.exposure_time && e.iso ? `ISO ${e.iso} · ${e.exposure_time} s` : "—";
+    let burst = "Foto única";
+    if (photo.group_size > 1) {
+      burst = photo.id === bestIdOfGroup(photo.group_id)
+        ? `Melhor de ${photo.group_size}`
+        : `${photo.group_index + 1}ª de ${photo.group_size}`;
+    }
+    $("inspectorBurstVal").textContent = burst;
+    $("inspectorHlLabel").textContent = photo.is_highlight ? "Remover destaque" : "Destacar";
+  }
+
+  function jumpBurst(delta) {
+    const list = getFilteredPhotos();
+    const cur = state.photoById.get(state.focusedPhotoId);
+    if (!cur || list.length === 0) return;
+    const ids = [];
+    for (const p of list) if (!ids.includes(p.group_id)) ids.push(p.group_id);
+    const gi = ids.indexOf(cur.group_id);
+    const next = ids[(gi + delta + ids.length) % ids.length];
+    const target = list.find((p) => p.group_id === next);
+    if (target) setFocusedPhoto(target.id, true);
+  }
+
   function setFocusedPhoto(photoId, scrollIntoView = true) {
     state.focusedPhotoId = photoId;
+    updateInspector();
     document.querySelectorAll(".photo-card.is-focused").forEach((el) => {
       el.classList.remove("is-focused");
     });
@@ -544,7 +659,7 @@
         if (statusEl) {
           statusEl.classList.toggle("none", hlInGroup === 0);
           statusEl.textContent = hlInGroup > 0
-            ? `★ ${hlInGroup} Highlight${hlInGroup > 1 ? "s" : ""}`
+            ? `${hlInGroup} Highlight${hlInGroup > 1 ? "s" : ""}`
             : "Nenhuma Highlight no grupo";
         }
       }
@@ -554,11 +669,16 @@
   async function toggleHighlight(photoId) {
     const photo = state.photoById.get(photoId);
     if (!photo) return;
+    return setHighlight(photoId, !photo.is_highlight);
+  }
 
-    const nextVal = !photo.is_highlight;
+  async function setHighlight(photoId, nextVal) {
+    const photo = state.photoById.get(photoId);
+    if (!photo) return;
     photo.is_highlight = nextVal;
     updateCountersAndButtons();
     updateCardVisualState(photo);
+    updateInspector();
     if (state.lightboxPhotoId === photoId) {
       updateLightboxHighlightButton(photo);
     }
@@ -933,6 +1053,24 @@
       checkUndoStatusForPath(els.rootDirInput.value);
     });
 
+    // Inspector
+    $("btnInspectorHighlight")?.addEventListener("click", () => {
+      if (state.focusedPhotoId) toggleHighlight(state.focusedPhotoId);
+    });
+    $("btnInspectorReject")?.addEventListener("click", () => {
+      const p = state.photoById.get(state.focusedPhotoId);
+      if (p && p.is_highlight) setHighlight(p.id, false);
+    });
+    $("btnInspectorZoom")?.addEventListener("click", () => {
+      if (state.focusedPhotoId) openLightbox(state.focusedPhotoId);
+    });
+    $("btnInspectorCompare")?.classList.add("hidden");
+    $("inspectorPreviewWrap")?.addEventListener("dblclick", () => {
+      if (state.focusedPhotoId) openLightbox(state.focusedPhotoId);
+    });
+    $("btnInspectorNextBurst")?.addEventListener("click", () => jumpBurst(1));
+    $("btnInspectorPrevBurst")?.addEventListener("click", () => jumpBurst(-1));
+
     // Filters
     document.querySelectorAll(".filter-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1120,12 +1258,15 @@
         } else if (state.focusedPhotoId) {
           openLightbox(state.focusedPhotoId);
         }
+      } else if ((e.key === "x" || e.key === "X") && !state.lightboxPhotoId) {
+        const p = state.photoById.get(state.focusedPhotoId);
+        if (p && p.is_highlight) setHighlight(p.id, false);
       } else if ((e.key === "o" || e.key === "O") && state.lightboxPhotoId) {
         els.lbToggleOverlay.click();
       } else if (e.key === "0" && state.lightboxPhotoId) {
         resetZoom();
-      } else if (!state.lightboxPhotoId && ["1", "2", "3"].includes(e.key)) {
-        const map = { "1": "all", "2": "highlights", "3": "rejected" };
+      } else if (!state.lightboxPhotoId && ["1", "2", "3", "4"].includes(e.key)) {
+        const map = { "1": "all", "2": "highlights", "3": "rejected", "4": "eyes_closed" };
         const btn = document.querySelector(`.filter-tab[data-filter="${map[e.key]}"]`);
         if (btn) btn.click();
       }

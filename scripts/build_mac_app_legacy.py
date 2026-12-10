@@ -82,12 +82,14 @@ def build_mac_app() -> Path:
         "CFBundleIconFile": "AppIcon" if has_icns else "AppIcon.png",
         "LSMinimumSystemVersion": "12.0",
         "NSHighResolutionCapable": True,
-        "LSUIElement": True,
+        "NSAppTransportSecurity": {
+            "NSAllowsLocalNetworking": True,
+        },
     }
     with (contents / "Info.plist").open("wb") as fp:
         plistlib.dump(plist_data, fp)
 
-    # Create on-demand LaunchAgent so LaunchServices doesn't SIGTERM the server when the launcher exits
+    # Create on-demand LaunchAgent so LaunchServices doesn't SIGTERM the server when the app exits
     launch_agents_dir = Path.home() / "Library" / "LaunchAgents"
     launch_agents_dir.mkdir(parents=True, exist_ok=True)
     log_dir = Path.home() / "Library" / "Logs" / "afterZERO"
@@ -118,59 +120,34 @@ def build_mac_app() -> Path:
         plistlib.dump(agent_plist, fp)
     print(f"Created LaunchAgent plist: {agent_plist_path}")
 
-    launcher_script = f"""#!/usr/bin/env bash
-set -euo pipefail
-
-export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
-
-PORT="8765"
-URL="http://127.0.0.1:${{PORT}}"
-LABEL="{agent_label}"
-PLIST="$HOME/Library/LaunchAgents/${{LABEL}}.plist"
-UID_NUM="$(id -u)"
-
-is_running() {{
-  curl -sf "${{URL}}/api/health" >/dev/null 2>&1
-}}
-
-if ! is_running; then
-  if ! launchctl print "gui/${{UID_NUM}}/${{LABEL}}" >/dev/null 2>&1; then
-    launchctl bootstrap "gui/${{UID_NUM}}" "$PLIST" >/dev/null 2>&1 || true
-  fi
-  launchctl kickstart -k "gui/${{UID_NUM}}/${{LABEL}}" >/dev/null 2>&1 || true
-
-  for _ in $(seq 1 60); do
-    if is_running; then
-      break
-    fi
-    sleep 0.25
-  done
-fi
-
-if ! is_running; then
-  osascript -e 'display alert "afterZERO" message "Não foi possível iniciar o servidor local. Veja ~/Library/Logs/afterZERO/server.log"' >/dev/null 2>&1 || true
-  exit 1
-fi
-
-CHROME_PROFILE="$HOME/Library/Application Support/afterZERO/chrome-profile"
-mkdir -p "$CHROME_PROFILE"
-
-if [[ -d "/Applications/Google Chrome.app" ]]; then
-  open -na "Google Chrome" --args --app="$URL" --user-data-dir="$CHROME_PROFILE" --no-first-run --no-default-browser-check --window-size=1360,880
-elif [[ -d "/Applications/Brave Browser.app" ]]; then
-  open -na "Brave Browser" --args --app="$URL" --user-data-dir="$CHROME_PROFILE" --no-first-run --no-default-browser-check --window-size=1360,880
-elif [[ -d "/Applications/Microsoft Edge.app" ]]; then
-  open -na "Microsoft Edge" --args --app="$URL" --user-data-dir="$CHROME_PROFILE" --no-first-run --no-default-browser-check --window-size=1360,880
-else
-  open "$URL"
-fi
-"""
+    swift_src = BASE_DIR / "scripts" / "AfterZeroApp.swift"
     exec_path = macos_dir / "afterZERO"
-    exec_path.write_text(launcher_script, encoding="utf-8")
+    swiftc = shutil.which("swiftc") or "/usr/bin/swiftc"
+    compile_proc = subprocess.run(
+        [
+            swiftc,
+            "-O",
+            "-framework",
+            "Cocoa",
+            "-framework",
+            "WebKit",
+            str(swift_src),
+            "-o",
+            str(exec_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if compile_proc.returncode != 0:
+        raise RuntimeError(
+            f"Falha ao compilar AfterZeroApp.swift:\n{compile_proc.stderr}\n{compile_proc.stdout}"
+        )
     os.chmod(exec_path, 0o755)
-    print(f"Built macOS bundle: {app_bundle}")
+    print(f"Built native macOS bundle: {app_bundle}")
 
     # Install to /Applications (or ~/Applications if /Applications is not writable)
+    installed_app: Path = app_bundle
     for target_parent in (Path("/Applications"), Path.home() / "Applications"):
         try:
             target_parent.mkdir(parents=True, exist_ok=True)
@@ -178,12 +155,46 @@ fi
             if dest.exists():
                 shutil.rmtree(dest)
             shutil.copytree(app_bundle, dest)
+            subprocess.run(["touch", str(dest)], check=False)
             print(f"Installed app to: {dest}")
+            installed_app = dest
             break
         except PermissionError:
             continue
 
+    pin_to_dock(installed_app)
     return app_bundle
+
+
+def pin_to_dock(app_path: Path) -> None:
+    """Pin afterZERO.app persistently to the macOS Dock if not already present."""
+    read_proc = subprocess.run(
+        ["defaults", "read", "com.apple.dock", "persistent-apps"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if str(app_path) in (read_proc.stdout or ""):
+        print("Already pinned in Dock.")
+        return
+
+    entry = (
+        f"<dict><key>tile-data</key><dict><key>file-data</key><dict>"
+        f"<key>_CFURLString</key><string>{app_path}</string>"
+        f"<key>_CFURLStringType</key><integer>0</integer>"
+        f"</dict></dict></dict>"
+    )
+    add_proc = subprocess.run(
+        ["defaults", "write", "com.apple.dock", "persistent-apps", "-array-add", entry],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if add_proc.returncode == 0:
+        subprocess.run(["killall", "Dock"], check=False)
+        print(f"Pinned {app_path} to macOS Dock.")
+    else:
+        print(f"Warning: could not pin to Dock: {add_proc.stderr}")
 
 
 if __name__ == "__main__":

@@ -19,3 +19,9 @@ models/*.task
 
 # macOS
 .DS_Store
+
+build/
+dist/
+
+.omc/
+ABRIR CLAUDE CODE.command

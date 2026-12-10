@@ -321,8 +321,8 @@ def test_end_to_end_batch_edit_api_apply_backup_and_undo(tmp_path: Path):
     client = TestClient(app)
 
     # Check PWA & helper endpoints
-    assert client.get("/manifest.json").status_code == 200
-    assert client.get("/sw.js").status_code == 200
+    assert client.get("/manifest.json").status_code == 404  # PWA removido
+    assert client.get("/sw.js").status_code == 404
     drives_resp = client.get("/api/drives")
     assert drives_resp.status_code == 200
     assert "drives" in drives_resp.json()

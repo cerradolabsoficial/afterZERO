@@ -37,6 +37,7 @@ class CullingSession:
         self.last_move_result: Optional[dict] = None
         self._worker: Optional[threading.Thread] = None
         self._scan_token: int = 0
+        self._start_time: Optional[float] = None
 
     def is_running(self) -> bool:
         with self._lock:
@@ -133,6 +134,8 @@ class CullingSession:
 
     def _run_pipeline(self, root: Path, req: ScanRequest, token: int) -> None:
         start_time = time.time()
+        with self._lock:
+            self._start_time = start_time
         try:
             exiftool_bin = find_exiftool()
             if not exiftool_bin:
@@ -158,16 +161,28 @@ class CullingSession:
                 e.name.lower(): e for e in root.iterdir() if e.is_file()
             }
 
-            # 2. Extract EXIF metadata in batch (0% -> 10%)
+            # 2. Extract EXIF metadata in batch (2% -> 10%)
             self._update_progress(
                 phase="exif",
                 current=0,
                 total=total,
-                percent=5.0,
+                percent=2.0,
                 message=f"Lendo metadados EXIF de {total} arquivos RAW...",
                 start_time=start_time,
             )
-            exif_map = extract_exif_batch(raw_files, exiftool_bin)
+
+            def _on_exif_progress(cur: int, tot: int, msg: str) -> None:
+                pct = 2.0 + (8.0 * (cur / max(tot, 1)))
+                self._update_progress(
+                    phase="exif",
+                    current=cur,
+                    total=tot,
+                    percent=pct,
+                    message=msg,
+                    start_time=start_time,
+                )
+
+            exif_map = extract_exif_batch(raw_files, exiftool_bin, progress_cb=_on_exif_progress)
 
             # 3. Extract previews via ExifTool -b -PreviewImage into .culling_cache (10% -> 45%)
             def _on_extract_progress(cur: int, tot: int, msg: str) -> None:
@@ -307,7 +322,10 @@ class CullingSession:
 
     def get_progress(self) -> JobProgress:
         with self._lock:
-            return self.progress.model_copy()
+            copy = self.progress.model_copy()
+            if copy.status == "running" and self._start_time is not None:
+                copy.elapsed_seconds = round(time.time() - self._start_time, 1)
+            return copy
 
     def get_counts(self) -> dict:
         with self._lock:

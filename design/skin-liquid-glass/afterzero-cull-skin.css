@@ -1,0 +1,219 @@
+/* ==========================================================================
+   afterZERO Cull — Skin Liquid Glass (Branco / Preto)  v1.0
+   Mesma skin do afterZERO Edits. Carregar DEPOIS de styles.css e batch_edit.css.
+   Tema: <html data-theme="branco|preto">. Valores: tokens.json. Comportamento: skin.js.
+   ========================================================================== */
+
+:root {
+  --font-ui: Geist, "SF Pro Text", -apple-system, BlinkMacSystemFont, Inter, sans-serif;
+  --font-display: "Instrument Serif", ui-serif, "New York", Georgia, serif;
+  --r-panel: 32px; --r-card: 28px; --r-pill: 22px; --h-btn: 44px;
+  --glass-blur: blur(30px) saturate(180%);
+}
+html[data-theme="branco"] {
+  --base: #EDEDED; --ov: rgba(244,244,244,0.62);
+  --g: rgba(255,255,255,0.58); --gb: rgba(255,255,255,0.95); --hl: #FFFFFF; --sheen: rgba(255,255,255,0.6);
+  --p: rgba(255,255,255,0.55); --on: #0A0A0A; --onTx: #FFFFFF;
+  --inset: rgba(0,0,0,0.035); --sh: rgba(0,0,0,0.10);
+  --tx: #0A0A0A; --mu: #555555; --track: rgba(0,0,0,0.12);
+  --fill: #0A0A0A; --glow: rgba(0,0,0,0.22);
+  --prim-hi: #3C3C3C; --prim-lo: #000000; --warn: #C62828;
+}
+html[data-theme="preto"] {
+  --base: #050505; --ov: rgba(0,0,0,0.72);
+  --g: rgba(18,18,18,0.55); --gb: rgba(255,255,255,0.14); --hl: rgba(255,255,255,0.20); --sheen: rgba(255,255,255,0.08);
+  --p: rgba(255,255,255,0.06); --on: #FFFFFF; --onTx: #0A0A0A;
+  --inset: rgba(255,255,255,0.04); --sh: rgba(0,0,0,0.60);
+  --tx: #FAFAFA; --mu: #A6A6A6; --track: rgba(255,255,255,0.16);
+  --fill: #FFFFFF; --glow: rgba(255,255,255,0.30);
+  --prim-hi: #FFFFFF; --prim-lo: #CFCFCF; --warn: #FF8A8A;
+}
+
+/* Variáveis antigas do styles.css apontam para a skin */
+html[data-theme] {
+  --bg-base: transparent; --bg-surface: var(--g); --bg-elevated: var(--p); --bg-card: var(--g); --bg-hover: var(--p);
+  --border: var(--gb); --border-strong: var(--gb);
+  --text-primary: var(--tx); --text-secondary: var(--mu); --text-muted: var(--mu);
+  --gold: var(--on); --gold-soft: var(--inset); --gold-border: var(--on);
+  --radius-sm: 12px; --radius-md: 18px; --radius-lg: 28px; --topbar-h: 76px; --toolbar-h: 58px;
+  font-size: 14px;
+}
+html[data-theme], html[data-theme] body { background: var(--base); color: var(--tx); font-family: var(--font-ui); -webkit-font-smoothing: antialiased; }
+
+/* ---------- Luz ambiente ---------- */
+#az-ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+#az-ambient::before { content: ""; position: absolute; inset: -12%; background: var(--az-ambient-img, linear-gradient(120deg,#3B4A84,#D0767A,#8A5A3C,#7FB2E5,#2E2550)) center / cover no-repeat; filter: blur(90px) grayscale(1) contrast(1.1); }
+#az-ambient::after { content: ""; position: absolute; inset: 0; background: var(--ov); }
+body > *:not(#az-ambient) { position: relative; z-index: 1; }
+
+/* ---------- Vidro ---------- */
+.az-glass, .burst-group, #inspector, .setup-card, .progress-card, .complete-card, .dialog-card,
+#reviewToolbar .filter-tabs, #reviewToolbar .segmented, .mode-tabs, #editStepper,
+.edit-panel-block, .anchor-card, .context-card, .toast, .counter-pill, #activeFolderPill, #editStatusPill {
+  position: relative; background: var(--g);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--gb);
+  box-shadow: inset 0 1px 0 var(--hl), inset 0 -1px 1px rgba(0,0,0,.05), 0 24px 60px var(--sh), 0 2px 6px var(--sh);
+}
+.az-glass::before, .burst-group::before, #inspector::before, .setup-card::before, .complete-card::before,
+.progress-card::before, .dialog-card::before, .edit-panel-block::before, .context-card::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(165deg, var(--sheen), rgba(255,255,255,0) 42%);
+}
+.burst-group > *, #inspector > *, .setup-card > *, .complete-card > *, .progress-card > *, .edit-panel-block > *, .context-card > * { position: relative; }
+
+/* ---------- Barra superior ---------- */
+#topbar { height: 76px; background: transparent; border: none; padding: 0 22px; gap: 16px; }
+#brandHome { font-family: var(--font-display); font-style: italic; font-size: 32px; font-weight: 400; }
+#brandHome b, #brandHome strong { font-family: var(--font-ui); font-style: normal; font-weight: 700; font-size: 19px; letter-spacing: .1em; }
+.mode-tabs { padding: 5px; border-radius: 28px; display: flex; gap: 4px; }
+.mode-tab { min-height: 44px; padding: 0 22px; border-radius: 22px; border: none; background: transparent; color: var(--tx); font: 600 14px var(--font-ui); }
+#activeFolderPill, .counter-pill, #editStatusPill { min-height: 44px; border-radius: 22px; padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; }
+
+/* ---------- Botões ---------- */
+.btn, .filter-tab, .seg-btn, .drive-chip, .slider-pill, .mini-pill, .anchor-enable-pill, .target-check-pill, .az-pill {
+  position: relative; min-height: var(--h-btn); padding: 0 18px; border-radius: var(--r-pill);
+  border: 1px solid var(--gb); background: var(--p); color: var(--tx); font: 600 14px var(--font-ui);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: inset 0 1px 0 var(--hl), 0 4px 14px var(--sh);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  cursor: pointer; transition: background .2s, color .2s, box-shadow .2s, transform .12s;
+}
+.btn:active, .az-pill:active { transform: scale(.97); }
+.btn-sm, .drive-chip, .slider-pill, .mini-pill { min-height: 38px; padding: 0 14px; font-size: 13px; }
+.btn-lg { min-height: 56px; border-radius: 28px; padding: 0 30px; font-size: 15px; }
+.btn-ghost, .btn-link { background: transparent; border-color: transparent; box-shadow: none; }
+.btn-icon-close { width: 44px; padding: 0; }
+.filter-tabs .filter-tab, .segmented .seg-btn { background: transparent; border-color: transparent; box-shadow: none; }
+.filter-tabs, .segmented { padding: 5px; border-radius: 28px; gap: 4px; display: inline-flex; }
+.tab-count { font-size: 12px; font-weight: 500; opacity: .65; font-variant-numeric: tabular-nums; background: none; }
+
+.mode-tab.active, .filter-tab.active, .seg-btn.active, .step-pill.active, .drive-chip.active,
+.slider-pill.active, .az-pill.on, .anchor-enable-pill.on, .target-check-pill.on {
+  background: var(--on); color: var(--onTx);
+  box-shadow: inset 0 1px 0 var(--hl), 0 8px 22px var(--sh), 0 1px 2px var(--sh);
+}
+.btn-primary {
+  min-height: 46px; border-radius: 23px; border: 1px solid var(--gb);
+  background: linear-gradient(180deg, var(--prim-hi) 0%, var(--on) 55%, var(--prim-lo) 100%);
+  color: var(--onTx); font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -2px 4px rgba(0,0,0,.15), 0 10px 26px var(--glow);
+}
+.btn-primary:disabled { opacity: .45; box-shadow: none; }
+
+/* ---------- Galeria ---------- */
+#reviewToolbar { background: transparent; border: none; padding: 0 0 12px; gap: 12px; }
+.burst-group { border-radius: var(--r-card); padding: 16px 18px 18px; margin-bottom: 14px; }
+.group-header { background: transparent; border: none; padding: 0 0 14px; }
+.group-label, .group-title-left { font-family: var(--font-display); font-size: 26px; font-weight: 400; }
+.group-meta { color: var(--mu); font-size: 13px; }
+.photo-grid { gap: 12px; }
+.photo-card {
+  border-radius: 16px; overflow: hidden; background: transparent; border: 1px solid rgba(255,255,255,.4);
+  box-shadow: 0 8px 18px rgba(0,0,0,.22); transition: transform .2s ease, box-shadow .2s ease, opacity .2s;
+}
+.photo-card:hover { transform: translateY(-2px); }
+.photo-card.is-focused { transform: translateY(-4px) scale(1.03); border: 3px solid var(--on); box-shadow: 0 18px 34px rgba(0,0,0,.4), 0 0 0 5px var(--glow); }
+.photo-card.is-highlight { border: 2px solid rgba(255,255,255,.95); }
+.photo-card.is-rejected { opacity: .35; }
+.card-media { border-radius: inherit; }
+.card-footer { background: var(--g); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); color: var(--tx); font-size: 12px; }
+.card-filename { font-weight: 600; }
+.card-stats { color: var(--mu); font-variant-numeric: tabular-nums; }
+
+/* Estrela = pérola */
+.star-toggle-btn {
+  width: 30px; height: 30px; border-radius: 50%; border: none; font-size: 0; color: #0A0A0A;
+  background: radial-gradient(circle at 34% 28%, #FFFFFF 0%, #F2F1F6 40%, #C9C7D3 100%);
+  box-shadow: 0 3px 8px rgba(0,0,0,.35), inset 0 -2px 3px rgba(0,0,0,.12), 0 0 0 1px rgba(255,255,255,.7);
+  opacity: .55;
+}
+.star-toggle-btn::before { content: ""; display: block; width: 14px; height: 14px; margin: auto; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.photo-card.is-highlight .star-toggle-btn { opacity: 1; }
+
+/* Selos sobre a foto (vidro escuro) */
+.diag-badge, .xmp-chip, .card-top-left .mini-pill, .metric-chip, .conf-badge {
+  height: 24px; min-height: 24px; padding: 0 8px; border-radius: 12px; font: 700 11px var(--font-ui); color: #FFFFFF;
+  background: rgba(10,10,10,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,.35); box-shadow: none; display: inline-flex; align-items: center; gap: 4px;
+}
+
+/* ---------- Inspetor (novo) ---------- */
+#inspector { width: 388px; flex-shrink: 0; border-radius: var(--r-panel); display: flex; flex-direction: column; overflow: hidden; }
+.az-panel-title { font-family: var(--font-display); font-size: 34px; font-weight: 400; line-height: 1; }
+.az-analysis { border-radius: 22px; background: var(--inset); box-shadow: inset 0 0 0 1px var(--gb); padding: 6px 16px; }
+.az-analysis-row { display: flex; align-items: center; justify-content: space-between; min-height: 50px; border-bottom: 1px solid var(--gb); }
+.az-analysis-row:last-child { border-bottom: none; }
+.az-analysis-row.warn .az-value { color: var(--warn); }
+.az-meter { position: relative; width: 90px; height: 6px; border-radius: 3px; background: var(--track); box-shadow: inset 0 1px 2px rgba(0,0,0,.2); }
+.az-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--fill); box-shadow: 0 0 10px var(--glow); }
+kbd, .az-kbd { font: 500 11px var(--font-ui); opacity: .6; background: none; border: none; }
+
+/* ---------- Telas de início, progresso e concluído ---------- */
+.setup-card, .progress-card, .complete-card, .dialog-card { border-radius: 36px; padding: 34px 38px; }
+.setup-header h1, .complete-card h1, .complete-card h2, .dialog-header h3 { font-family: var(--font-display); font-weight: 400; font-size: 52px; line-height: 1; }
+.setup-header p, .progress-message { color: var(--mu); font-size: 15px; line-height: 1.5; }
+.path-input, input[type="number"], input[type="text"], select {
+  min-height: 52px; border-radius: 26px; border: 1px solid var(--gb); background: var(--p); color: var(--tx);
+  font: 500 14px var(--font-ui); padding: 0 20px; box-shadow: inset 0 1px 3px rgba(0,0,0,.12);
+}
+input[type="number"] { min-height: 48px; border-radius: 24px; text-align: center; font-size: 15px; font-weight: 600; }
+.advanced-settings { border-radius: 24px; background: var(--inset); box-shadow: inset 0 0 0 1px var(--gb); padding: 0 18px; }
+.advanced-settings > summary { min-height: 52px; display: flex; align-items: center; font-weight: 600; font-size: 15px; cursor: pointer; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; }
+.status-dot.ok { background: #3DDC84; box-shadow: 0 0 8px #3DDC84; }
+.status-dot.err { background: #FF5A5A; box-shadow: 0 0 8px #FF5A5A; }
+.inline-undo-banner { border-radius: 26px; background: var(--inset); border: 1px solid var(--gb); }
+.progress-bar-track { height: 8px; border-radius: 4px; background: var(--track); box-shadow: inset 0 1px 2px rgba(0,0,0,.22); }
+.progress-bar-fill { border-radius: 4px; background: var(--fill); box-shadow: 0 0 12px var(--glow); }
+.progress-spinner { border-color: var(--track); border-top-color: var(--fill); }
+.complete-icon { width: 84px; height: 84px; border-radius: 50%; font-size: 0; color: #0A0A0A;
+  background: radial-gradient(circle at 34% 28%, #FFFFFF 0%, #F2F1F6 40%, #C9C7D3 100%);
+  box-shadow: 0 3px 8px rgba(0,0,0,.35), inset 0 -2px 3px rgba(0,0,0,.12), 0 0 0 1px rgba(255,255,255,.7); }
+
+/* ---------- Edição em lote ---------- */
+#editStepper { border-radius: 32px; padding: 8px 10px; display: flex; gap: 6px; }
+.step-pill { flex: 1; min-height: 46px; border-radius: 23px; padding: 0 14px; display: flex; align-items: center; gap: 10px; background: transparent; color: var(--mu); font-weight: 600; }
+.step-pill.done { color: var(--tx); }
+.step-num { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid currentColor; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: none; }
+.step-arrow { display: none; }
+.edit-panel-block, .context-card, .anchor-card { border-radius: var(--r-card); padding: 16px 18px; }
+.panel-block-header, .context-title, .lr-card-title { font-weight: 700; font-size: 18px; }
+.panel-block-sub, .context-sub, .context-meta, .lr-card-sub { color: var(--mu); font-size: 13px; }
+.anchor-thumb-wrap, .target-thumb-wrap { border-radius: 14px; overflow: hidden; box-shadow: 0 16px 32px rgba(0,0,0,.3), 0 0 0 1px rgba(255,255,255,.3); }
+.target-card { border-radius: 18px; background: var(--inset); border: 1px solid var(--gb); }
+.target-card.selected { box-shadow: 0 0 0 2px var(--on); }
+.target-card.orphan { box-shadow: 0 0 0 1px var(--warn); }
+.lr-card { border-radius: 24px; background: var(--inset); border: 1px solid var(--gb); padding: 16px; }
+.lr-card.active, .lr-card.selected { background: var(--on); color: var(--onTx); }
+
+/* Checkbox vira chave (switch) de vidro com pérola */
+.check-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; border-bottom: 1px solid var(--gb); background: none; border-radius: 0; padding: 0; flex-direction: row-reverse; }
+.check-card:last-child { border-bottom: none; }
+.check-card strong { font-size: 14px; font-weight: 600; display: block; }
+.check-card small { font-size: 12px; color: var(--mu); }
+.check-card input[type="checkbox"] {
+  -webkit-appearance: none; appearance: none; flex-shrink: 0; position: relative; width: 54px; height: 32px; margin: 0;
+  border-radius: 16px; border: 1px solid var(--gb); background: var(--track); box-shadow: inset 0 1px 3px rgba(0,0,0,.25); cursor: pointer; transition: background .2s;
+}
+.check-card input[type="checkbox"]::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #FFFFFF 0%, #F2F1F6 40%, #C9C7D3 100%);
+  box-shadow: 0 3px 8px rgba(0,0,0,.35), inset 0 -2px 3px rgba(0,0,0,.12), 0 0 0 1px rgba(255,255,255,.7); transition: left .2s ease;
+}
+.check-card input[type="checkbox"]:checked { background: var(--on); }
+.check-card input[type="checkbox"]:checked::after { left: 25px; }
+.check-card input[type="checkbox"]:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+
+/* ---------- Modais, lightbox e toast ---------- */
+.modal-backdrop { background: rgba(0,0,0,.25); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.dialog-footer, .dialog-header { border-color: var(--gb); background: transparent; }
+.toast { border-radius: 22px; color: var(--tx); }
+.lb-nav { width: 52px; height: 52px; border-radius: 50%; background: var(--g); border: 1px solid var(--gb); color: var(--tx); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+
+/* Scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: rgba(128,128,128,.35); border-radius: 3px; }
+@media (prefers-reduced-motion: reduce) { .photo-card, .check-card input::after { transition: none; } }
